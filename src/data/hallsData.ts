@@ -41,7 +41,7 @@ export const initialHalls: CinemaHall[] = [
     rows: 5,
     seatsPerRow: 10,
     rowSeatCounts: [8, 8, 10, 10, 8],
-    vipRowsFromBack: 5,
+    vipRowsFromBack: 2,
     screenWidthMeters: 9.4,
     screenHeightMeters: 4.1,
     rowSpacingMeters: 1.55,

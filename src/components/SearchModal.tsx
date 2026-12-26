@@ -12,6 +12,15 @@ export const SearchModal: React.FC = () => {
     setSearchOpen(false);
   }, [location.pathname, location.search, setSearchOpen]);
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSearchOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searchOpen, setSearchOpen]);
+
   if (!searchOpen) return null;
 
   const q = query.trim().toLowerCase();
@@ -47,6 +56,7 @@ export const SearchModal: React.FC = () => {
           />
           <button
             onClick={() => setSearchOpen(false)}
+            aria-label="Close search"
             className="p-1 text-[#89848A] hover:text-[#F5F0EB]"
           >
             <X className="w-5 h-5" />

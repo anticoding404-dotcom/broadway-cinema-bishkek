@@ -24,24 +24,106 @@ export const AccountPage: React.FC = () => {
     halls,
     getMovieTitle,
     t,
+    language,
   } = useApp();
 
   const [authTab, setAuthTab] = useState<'signin' | 'register'>('signin');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-
   const [activeTab, setActiveTab] = useState<'tickets' | 'saved' | 'settings'>('tickets');
+
+  const copy = {
+    RU: {
+      title: 'Личный кабинет',
+      demoAuthNote: 'Локальная демо-авторизация — без внешнего сервера.',
+      signIn: 'Вход',
+      register: 'Регистрация',
+      emailPh: 'Email адрес',
+      namePh: 'Имя и фамилия',
+      phonePh: 'Телефон (+996 ...)',
+      signInBtn: 'Войти (Демо)',
+      regBtn: 'Создать демо-аккаунт',
+      quickDemo: 'Быстрый демо-вход:',
+      guestDemo: 'Гость (Демо)',
+      adminDemo: 'Админ (Демо)',
+      adminDash: 'Админ-панель',
+      signOut: 'Выйти',
+      tickets: 'Билеты',
+      saved: 'Избранное',
+      settings: 'Настройки',
+      noBookings: 'Демо-бронирований пока нет',
+      noBookingsSub: 'Выберите фильм и примерьте кресло в 3D, чтобы получить цифровой билет.',
+      bookNow: 'Выбрать места',
+      seatsLbl: 'Места',
+      viewTicket: 'Открыть билет',
+      profileTitle: 'Настройки профиля (Демо)',
+      dispName: 'Имя',
+      phoneLbl: 'Телефон',
+    },
+    KG: {
+      title: 'Жеке кабинет',
+      demoAuthNote: 'Локалдык демо-авторизация.',
+      signIn: 'Кирүү',
+      register: 'Катталуу',
+      emailPh: 'Email дарек',
+      namePh: 'Аты-жөнү',
+      phonePh: 'Телефон (+996 ...)',
+      signInBtn: 'Кирүү (Демо)',
+      regBtn: 'Демо-аккаунт түзүү',
+      quickDemo: 'Ыкчам демо-кирүү:',
+      guestDemo: 'Конок (Демо)',
+      adminDemo: 'Админ (Демо)',
+      adminDash: 'Админ панели',
+      signOut: 'Чыгуу',
+      tickets: 'Билеттер',
+      saved: 'Сакталган',
+      settings: 'Жөндөөлөр',
+      noBookings: 'Азырынча брондор жок',
+      noBookingsSub: 'Тасма тандап, 3D залдан орун ээлеп көрүңүз.',
+      bookNow: 'Орун тандоо',
+      seatsLbl: 'Орундар',
+      viewTicket: 'Билетти көрүү',
+      profileTitle: 'Профиль жөндөөлөрү (Демо)',
+      dispName: 'Аты',
+      phoneLbl: 'Телефон',
+    },
+    EN: {
+      title: 'Broadway Account',
+      demoAuthNote: 'Local demo authentication — no external backend required.',
+      signIn: 'Sign In',
+      register: 'Register',
+      emailPh: 'Email address',
+      namePh: 'Full Name',
+      phonePh: 'Phone (+996 ...)',
+      signInBtn: 'Sign In (Demo)',
+      regBtn: 'Create Demo Account',
+      quickDemo: 'Quick Demo Accounts:',
+      guestDemo: 'Guest Demo',
+      adminDemo: 'Admin Demo',
+      adminDash: 'Admin Dashboard',
+      signOut: 'Sign Out',
+      tickets: 'Tickets',
+      saved: 'Saved',
+      settings: 'Settings',
+      noBookings: 'No Demo Bookings Yet',
+      noBookingsSub: 'Select a movie and preview seats in 3D to generate your first digital ticket.',
+      bookNow: 'Book Seats Now',
+      seatsLbl: 'Seats',
+      viewTicket: 'View Ticket',
+      profileTitle: 'Profile Settings (Demo)',
+      dispName: 'Display Name',
+      phoneLbl: 'Phone',
+    },
+  }[language];
 
   if (!currentUser) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 min-h-screen">
         <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-7 space-y-6">
           <div className="text-center space-y-2">
-            <h1 className="font-editorial text-3xl text-[#F5F0EB]">Broadway Account</h1>
-            <p className="text-xs text-[#89848A]">
-              Local demo authentication — no external backend required.
-            </p>
+            <h1 className="font-editorial text-3xl text-[#F5F0EB]">{copy.title}</h1>
+            <p className="text-xs text-[#89848A]">{copy.demoAuthNote}</p>
           </div>
 
           <div className="flex bg-[#111013] p-1 rounded border border-[#2E282F]">
@@ -51,7 +133,7 @@ export const AccountPage: React.FC = () => {
                 authTab === 'signin' ? 'bg-[#641E32] text-[#F5F0EB]' : 'text-[#89848A]'
               }`}
             >
-              Sign In
+              {copy.signIn}
             </button>
             <button
               onClick={() => setAuthTab('register')}
@@ -59,7 +141,7 @@ export const AccountPage: React.FC = () => {
                 authTab === 'register' ? 'bg-[#641E32] text-[#F5F0EB]' : 'text-[#89848A]'
               }`}
             >
-              Register
+              {copy.register}
             </button>
           </div>
 
@@ -76,14 +158,14 @@ export const AccountPage: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
+                placeholder={copy.emailPh}
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3.5 py-2.5 text-sm text-[#F5F0EB] focus:border-[#C5A16A] focus:outline-none"
               />
               <button
                 type="submit"
                 className="w-full py-2.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-sm font-medium"
               >
-                Sign In (Demo)
+                {copy.signInBtn}
               </button>
             </form>
           ) : (
@@ -99,7 +181,7 @@ export const AccountPage: React.FC = () => {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Full Name"
+                placeholder={copy.namePh}
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3.5 py-2.5 text-sm text-[#F5F0EB]"
               />
               <input
@@ -107,39 +189,39 @@ export const AccountPage: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
+                placeholder={copy.emailPh}
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3.5 py-2.5 text-sm text-[#F5F0EB]"
               />
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="Phone (+996 ...)"
+                placeholder={copy.phonePh}
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3.5 py-2.5 text-sm text-[#F5F0EB]"
               />
               <button
                 type="submit"
                 className="w-full py-2.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-sm font-medium"
               >
-                Create Demo Account
+                {copy.regBtn}
               </button>
             </form>
           )}
 
           <div className="pt-4 border-t border-[#2E282F] space-y-2">
-            <p className="text-[11px] text-[#89848A] text-center">Quick Demo Accounts:</p>
+            <p className="text-[11px] text-[#89848A] text-center">{copy.quickDemo}</p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => signInDemo('aibek@broadway-demo.kg', 'user')}
                 className="py-2 px-3 rounded bg-[#111013] border border-[#2E282F] hover:border-[#C5A16A] text-xs text-[#F5F0EB]"
               >
-                Guest Demo
+                {copy.guestDemo}
               </button>
               <button
                 onClick={() => signInDemo('admin@broadway-demo.kg', 'admin')}
                 className="py-2 px-3 rounded bg-[#111013] border border-[#2E282F] hover:border-[#C5A16A] text-xs text-[#C5A16A]"
               >
-                Admin Demo
+                {copy.adminDemo}
               </button>
             </div>
           </div>
@@ -156,11 +238,11 @@ export const AccountPage: React.FC = () => {
       {/* Profile Header */}
       <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-[#641E32] border border-[#C5A16A]/50 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-full bg-[#641E32] border border-[#C5A16A]/50 flex items-center justify-center shrink-0">
             <User className="w-7 h-7 text-[#F5F0EB]" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h1 className="font-editorial text-3xl text-[#F5F0EB]">{currentUser.name}</h1>
               {currentUser.role === 'admin' && (
                 <span className="px-2 py-0.5 text-[10px] uppercase tracking-wider bg-[#C5A16A]/20 text-[#C5A16A] border border-[#C5A16A]/40 rounded">
@@ -182,7 +264,7 @@ export const AccountPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#C5A16A]/15 border border-[#C5A16A]/40 text-[#C5A16A] text-xs font-medium"
             >
               <ShieldCheck className="w-4 h-4" />
-              Admin Dashboard
+              {copy.adminDash}
             </Link>
           )}
           <button
@@ -190,7 +272,7 @@ export const AccountPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#111013] border border-[#2E282F] hover:border-[#641E32] text-xs text-[#89848A] hover:text-[#F5F0EB]"
           >
             <LogOut className="w-4 h-4" />
-            Sign Out
+            {copy.signOut}
           </button>
         </div>
       </div>
@@ -206,7 +288,7 @@ export const AccountPage: React.FC = () => {
           }`}
         >
           <Ticket className="w-4 h-4" />
-          Tickets ({userBookings.length})
+          {copy.tickets} ({userBookings.length})
         </button>
         <button
           onClick={() => setActiveTab('saved')}
@@ -217,7 +299,7 @@ export const AccountPage: React.FC = () => {
           }`}
         >
           <Bookmark className="w-4 h-4" />
-          Saved ({savedMovies.length})
+          {copy.saved} ({savedMovies.length})
         </button>
         <button
           onClick={() => setActiveTab('settings')}
@@ -228,7 +310,7 @@ export const AccountPage: React.FC = () => {
           }`}
         >
           <Settings className="w-4 h-4" />
-          Settings
+          {copy.settings}
         </button>
       </div>
 
@@ -237,15 +319,13 @@ export const AccountPage: React.FC = () => {
         <div className="space-y-4">
           {userBookings.length === 0 ? (
             <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-12 text-center space-y-3">
-              <p className="font-editorial text-2xl text-[#F5F0EB]">No Demo Bookings Yet</p>
-              <p className="text-sm text-[#89848A]">
-                Select a movie and preview seats in 3D to generate your first digital ticket.
-              </p>
+              <p className="font-editorial text-2xl text-[#F5F0EB]">{copy.noBookings}</p>
+              <p className="text-sm text-[#89848A]">{copy.noBookingsSub}</p>
               <Link
                 to="/booking"
                 className="inline-block bg-[#641E32] text-[#F5F0EB] px-6 py-2.5 rounded text-xs font-medium"
               >
-                Book Seats Now
+                {copy.bookNow}
               </Link>
             </div>
           ) : (
@@ -264,10 +344,10 @@ export const AccountPage: React.FC = () => {
                         {movie ? getMovieTitle(movie) : 'Screening'}
                       </h3>
                       <p className="text-xs text-[#89848A]">
-                        {hall?.name} · {bk.date} at {bk.time}
+                        {hall?.name} · {bk.date} · {bk.time}
                       </p>
                       <p className="text-xs text-[#F5F0EB]">
-                        Seats: {bk.seats.map((s) => `${s.row}-${s.number}`).join(', ')} ·{' '}
+                        {copy.seatsLbl}: {bk.seats.map((s) => `${s.row}-${s.number}`).join(', ')} ·{' '}
                         <span className="text-[#C5A16A] font-semibold">
                           {bk.totalPriceKgs} {t('currency')}
                         </span>
@@ -278,7 +358,7 @@ export const AccountPage: React.FC = () => {
                       className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium"
                     >
                       <QrCode className="w-4 h-4 text-[#C5A16A]" />
-                      View Ticket
+                      {copy.viewTicket}
                     </Link>
                   </div>
                 );
@@ -298,9 +378,9 @@ export const AccountPage: React.FC = () => {
 
       {activeTab === 'settings' && (
         <div className="max-w-lg bg-[#191619] border border-[#2E282F] rounded-lg p-6 space-y-4">
-          <h3 className="font-editorial text-2xl text-[#F5F0EB]">Profile Settings (Demo)</h3>
+          <h3 className="font-editorial text-2xl text-[#F5F0EB]">{copy.profileTitle}</h3>
           <div>
-            <label className="block text-xs text-[#89848A] mb-1">Display Name</label>
+            <label className="block text-xs text-[#89848A] mb-1">{copy.dispName}</label>
             <input
               type="text"
               value={currentUser.name}
@@ -309,7 +389,7 @@ export const AccountPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs text-[#89848A] mb-1">Phone</label>
+            <label className="block text-xs text-[#89848A] mb-1">{copy.phoneLbl}</label>
             <input
               type="text"
               value={currentUser.phone}

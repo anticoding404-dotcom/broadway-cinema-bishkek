@@ -22,12 +22,55 @@ export const MovieDetailPage: React.FC = () => {
     sessions,
     halls,
     t,
+    language,
     getMovieTitle,
     getMovieSynopsis,
     setTrailerMovie,
     currentUser,
     toggleSavedMovie,
   } = useApp();
+
+  const copy = {
+    RU: {
+      back: 'Назад',
+      save: 'В избранное',
+      saved: 'Сохранено',
+      synopsis: 'О фильме',
+      director: 'Режиссёр',
+      cast: 'В ролях',
+      trailer: 'Трейлер',
+      sessions: 'Доступные сеансы (Демо)',
+      today: 'Сегодня',
+      tomorrow: 'Завтра',
+      hallDetails: 'О зале →',
+    },
+    KG: {
+      back: 'Артка',
+      save: 'Сактоо',
+      saved: 'Сакталды',
+      synopsis: 'Тасма жөнүндө',
+      director: 'Режиссёр',
+      cast: 'Ролдордо',
+      trailer: 'Трейлер',
+      sessions: 'Сеанстар (Демо)',
+      today: 'Бүгүн',
+      tomorrow: 'Эртең',
+      hallDetails: 'Зал жөнүндө →',
+    },
+    EN: {
+      back: 'Back',
+      save: 'Save Movie',
+      saved: 'Saved',
+      synopsis: 'Synopsis',
+      director: 'Director',
+      cast: 'Cast',
+      trailer: 'Official Trailer',
+      sessions: 'Available Sessions (Demo Schedule)',
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      hallDetails: 'Hall Details →',
+    },
+  }[language];
 
   const movie = movies.find((m) => m.id === id);
   const [selectedDate, setSelectedDate] = useState<string>(availableDates[0]);
@@ -80,7 +123,7 @@ export const MovieDetailPage: React.FC = () => {
             onClick={() => navigate(-1)}
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-[#C5A16A] hover:text-[#F5F0EB] mb-6"
           >
-            <ArrowLeft className="w-4 h-4" /> Back
+            <ArrowLeft className="w-4 h-4" /> {copy.back}
           </button>
 
           <div className="flex flex-col md:flex-row gap-8 items-start md:items-end">
@@ -138,7 +181,7 @@ export const MovieDetailPage: React.FC = () => {
                     }`}
                   >
                     <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-                    {isSaved ? 'Saved' : 'Save Movie'}
+                    {isSaved ? copy.saved : copy.save}
                   </button>
                 )}
               </div>
@@ -152,7 +195,7 @@ export const MovieDetailPage: React.FC = () => {
         {/* Left: Synopsis, Cast, Embedded Trailer */}
         <div className="lg:col-span-1 space-y-6">
           <div className="bg-[#191619] border border-[#2E282F] rounded-md p-6 space-y-4">
-            <h2 className="font-editorial text-2xl text-[#F5F0EB]">Synopsis</h2>
+            <h2 className="font-editorial text-2xl text-[#F5F0EB]">{copy.synopsis}</h2>
             <p className="text-sm text-[#F5F0EB]/80 leading-relaxed">
               {getMovieSynopsis(movie)}
             </p>
@@ -161,25 +204,25 @@ export const MovieDetailPage: React.FC = () => {
               <div className="flex items-start gap-2.5">
                 <Film className="w-4 h-4 text-[#C5A16A] mt-0.5 shrink-0" />
                 <div>
-                  <span className="text-xs text-[#89848A] block">Director</span>
+                  <span className="text-xs text-[#89848A] block">{copy.director}</span>
                   <span className="text-[#F5F0EB]">{movie.director}</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
                 <User className="w-4 h-4 text-[#C5A16A] mt-0.5 shrink-0" />
                 <div>
-                  <span className="text-xs text-[#89848A] block">Cast</span>
+                  <span className="text-xs text-[#89848A] block">{copy.cast}</span>
                   <span className="text-[#F5F0EB]">{movie.cast.join(', ')}</span>
                 </div>
               </div>
             </div>
           </div>
 
-      {/* Trailer Preview Card */}
+          {/* Trailer Preview Card */}
           <div className="bg-[#191619] border border-[#2E282F] rounded-md overflow-hidden">
             <div className="px-4 py-3 border-b border-[#2E282F] flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider text-[#C5A16A] font-medium">
-                Official Trailer
+                {copy.trailer}
               </span>
               {!movie.trailerMp4Url && (
                 <a
@@ -228,7 +271,7 @@ export const MovieDetailPage: React.FC = () => {
             <div>
               <div className="w-8 h-[2px] bg-[#C5A16A] mb-2" />
               <h2 className="font-editorial text-3xl text-[#F5F0EB]">
-                Available Sessions (Demo Schedule)
+                {copy.sessions}
               </h2>
             </div>
           </div>
@@ -239,10 +282,10 @@ export const MovieDetailPage: React.FC = () => {
               const dateObj = new Date(`${d}T12:00:00`);
               const label =
                 idx === 0
-                  ? 'Today'
+                  ? copy.today
                   : idx === 1
-                  ? 'Tomorrow'
-                  : dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                  ? copy.tomorrow
+                  : dateObj.toLocaleDateString(language === 'RU' ? 'ru-RU' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
               const active = d === selectedDate;
               return (
                 <button
@@ -291,7 +334,7 @@ export const MovieDetailPage: React.FC = () => {
                       to={`/cinemas?hall=${hall?.id}`}
                       className="text-xs text-[#C5A16A] hover:underline"
                     >
-                      Hall Details →
+                      {copy.hallDetails}
                     </Link>
                   </div>
 

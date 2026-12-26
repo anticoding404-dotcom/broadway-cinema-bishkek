@@ -148,7 +148,8 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
                           type="button"
                           disabled={isOccupied}
                           onClick={() => onToggleSeat(seat)}
-                          title={`Row ${seat.row}, Seat ${seat.number} (${seat.category.toUpperCase()}) — ${price} ${t('currency')}`}
+                          aria-label={`${seat.row}-${seat.number} (${seat.category}) ${price} ${t('currency')}`}
+                          title={`${seat.row}-${seat.number} (${seat.category.toUpperCase()}) — ${price} ${t('currency')}`}
                           className={`relative w-7 h-7 rounded-t-md rounded-b-sm border text-[10px] font-semibold flex items-center justify-center transition-all duration-150 ${seatClasses} ${
                             isFocused ? 'outline outline-2 outline-offset-1 outline-[#C5A16A]' : ''
                           }`}

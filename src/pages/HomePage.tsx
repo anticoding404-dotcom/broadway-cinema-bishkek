@@ -23,35 +23,95 @@ import { MovieCard } from '../components/MovieCard';
 
 type MoodKey = 'all' | 'kyrgyz' | 'action' | 'family' | 'drama';
 
-const SEAT_ZONES = [
-  {
-    id: 'front',
-    label: 'Row B · Immersion',
-    row: 'B-9',
-    distance: '6.8m',
-    score: '82 / 100',
-    angle: '42° Wide',
-    note: 'Maximum screen immersion for action & sci-fi blockbusters.',
-  },
-  {
-    id: 'center',
-    label: 'Row F · Sweet Spot',
-    row: 'F-9',
-    distance: '11.4m',
-    score: '98 / 100',
-    angle: '34° Ideal',
-    note: 'Balanced eye-level sightline & Dolby Atmos acoustic center.',
-  },
-  {
-    id: 'vip',
-    label: 'Row K · VIP Gold',
-    row: 'K-7',
-    distance: '15.8m',
-    score: '95 / 100',
-    angle: '27° Wide',
-    note: 'Elevated back-row velvet seating with wide panoramic view.',
-  },
-];
+const SEAT_ZONES_MAP = {
+  RU: [
+    {
+      id: 'front',
+      label: 'Ряд B · Погружение',
+      row: 'B-9',
+      distance: '6.8м',
+      score: '82 / 100',
+      angle: '42° Широкий',
+      note: 'Максимальное погружение в экран для экшена и фантастики.',
+    },
+    {
+      id: 'center',
+      label: 'Ряд F · Идеал',
+      row: 'F-9',
+      distance: '11.4м',
+      score: '98 / 100',
+      angle: '34° Идеал',
+      note: 'Сбалансированный угол взгляда и акустический центр Dolby Atmos.',
+    },
+    {
+      id: 'vip',
+      label: 'Ряд K · VIP Gold',
+      row: 'K-7',
+      distance: '15.8м',
+      score: '95 / 100',
+      angle: '27° Панорама',
+      note: 'Приподнятые задние ряды с широким панорамным обзором.',
+    },
+  ],
+  KG: [
+    {
+      id: 'front',
+      label: 'B катар · Жакын',
+      row: 'B-9',
+      distance: '6.8м',
+      score: '82 / 100',
+      angle: '42° Кең',
+      note: 'Экшн жана фантастика үчүн экранга максималдуу жакындык.',
+    },
+    {
+      id: 'center',
+      label: 'F катар · Идеал',
+      row: 'F-9',
+      distance: '11.4м',
+      score: '98 / 100',
+      angle: '34° Идеал',
+      note: 'Көз деңгээлиндеги тең салмактуу көрүнүш жана Dolby Atmos борбору.',
+    },
+    {
+      id: 'vip',
+      label: 'K катар · VIP Gold',
+      row: 'K-7',
+      distance: '15.8м',
+      score: '95 / 100',
+      angle: '27° Панорама',
+      note: 'Кең панорамалык көрүнүшү бар арткы VIP катарлар.',
+    },
+  ],
+  EN: [
+    {
+      id: 'front',
+      label: 'Row B · Immersion',
+      row: 'B-9',
+      distance: '6.8m',
+      score: '82 / 100',
+      angle: '42° Wide',
+      note: 'Maximum screen immersion for action & sci-fi blockbusters.',
+    },
+    {
+      id: 'center',
+      label: 'Row F · Sweet Spot',
+      row: 'F-9',
+      distance: '11.4m',
+      score: '98 / 100',
+      angle: '34° Ideal',
+      note: 'Balanced eye-level sightline & Dolby Atmos acoustic center.',
+    },
+    {
+      id: 'vip',
+      label: 'Row K · VIP Gold',
+      row: 'K-7',
+      distance: '15.8m',
+      score: '95 / 100',
+      angle: '27° Wide',
+      note: 'Elevated back-row velvet seating with wide panoramic view.',
+    },
+  ],
+};
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -63,11 +123,14 @@ export const HomePage: React.FC = () => {
     foodCart,
     addToFoodCart,
     t,
+    language,
     getMovieTitle,
     getMovieSynopsis,
     getFoodName,
     setTrailerMovie,
   } = useApp();
+
+  const SEAT_ZONES = SEAT_ZONES_MAP[language];
 
   const featuredMovies = useMemo(
     () => movies.filter((m) => m.featured && m.status === 'now_showing'),

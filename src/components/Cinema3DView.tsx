@@ -176,6 +176,12 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     });
   };
 
+  // Reset trailer state when switching hall or movie
+  useEffect(() => {
+    setPlayingTrailer(false);
+    playingTrailerRef.current = false;
+  }, [hall.id, movieTitle]);
+
   // Toggle real trailer directly inside the 3D screen cutout
   useEffect(() => {
     playingTrailerRef.current = playingTrailer;
@@ -192,7 +198,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         video.autoplay = true;
         video.loop = true;
         video.playsInline = true;
-        video.controls = false;
+        video.controls = true;
         video.style.width = '100%';
         video.style.height = '100%';
         video.style.objectFit = 'cover';
@@ -466,7 +472,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const cutoutMat = new THREE.MeshBasicMaterial({
       color: 0x000000,
       opacity: 0,
-      transparent: false,
+      transparent: true,
       blending: THREE.NoBlending,
     });
     const screenMesh = new THREE.Mesh(screenGeo, fallbackMat);
@@ -1035,6 +1041,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
             <button
               type="button"
               onClick={handleResetCamera}
+              aria-label={t('btn_reset_camera')}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#191619] hover:bg-[#221E23] text-[#F5F0EB] text-xs border border-[#2E282F]"
               title={t('btn_reset_camera')}
             >
@@ -1046,6 +1053,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              aria-label={playingTrailer ? t('btn_stop') : t('btn_trailer_short')}
               onClick={() => {
                 setPlayingTrailer((p) => {
                   const next = !p;

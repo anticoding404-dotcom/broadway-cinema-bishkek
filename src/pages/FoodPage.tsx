@@ -5,16 +5,67 @@ import { useApp } from '../context/AppContext';
 import { FoodItem } from '../types/cinema';
 
 export const FoodPage: React.FC = () => {
-  const { foodItems, foodCart, addToFoodCart, updateFoodQty, clearFoodCart, getFoodName, t } =
+  const { foodItems, foodCart, addToFoodCart, updateFoodQty, clearFoodCart, getFoodName, t, language } =
     useApp();
   const [category, setCategory] = useState<'all' | FoodItem['category']>('all');
 
+  const copy = {
+    RU: {
+      title: 'Кино-бар Broadway',
+      sub: 'Закажите свежий попкорн, напитки и комбо заранее — заказ автоматически прикрепится к билетам.',
+      all: 'Всё меню',
+      popcorn: 'Попкорн',
+      drinks: 'Напитки',
+      snacks: 'Снэки',
+      combos: 'Комбо-сеты',
+      inOrder: 'в заказе',
+      add: 'В заказ',
+      orderTitle: 'Ваш заказ',
+      clear: 'Очистить',
+      empty: 'Корзина пуста. Добавьте попкорн или комбо к вашему сеансу.',
+      foodTotal: 'Итого по бару',
+      attach: 'Перейти к выбору мест',
+    },
+    KG: {
+      title: 'Broadway Кино-бар',
+      sub: 'Попкорн, суусундуктар жана комбо топтомдорду алдын ала тандаңыз — буйрутма билетке кошулат.',
+      all: 'Бардык меню',
+      popcorn: 'Попкорн',
+      drinks: 'Суусундуктар',
+      snacks: 'Тамак-аш',
+      combos: 'Комбо',
+      inOrder: 'даана',
+      add: 'Кошуу',
+      orderTitle: 'Буйрутма',
+      clear: 'Тазалоо',
+      empty: 'Себет бош. Попкорн же комбо кошуңуз.',
+      foodTotal: 'Жалпы баасы',
+      attach: 'Орун тандоого өтүү',
+    },
+    EN: {
+      title: 'Broadway Concession & Bar',
+      sub: 'Pre-order artisan popcorn, chilled drinks, and combos. Your order connects directly to your ticket booking.',
+      all: 'All Menu',
+      popcorn: 'Popcorn',
+      drinks: 'Soft Drinks',
+      snacks: 'Snacks',
+      combos: 'Combo Offers',
+      inOrder: 'in order',
+      add: 'Add to Order',
+      orderTitle: 'Snack Order',
+      clear: 'Clear',
+      empty: 'Your concession basket is empty. Add popcorn or combos to attach to your cinema booking.',
+      foodTotal: 'Food Total',
+      attach: 'Attach to Seat Booking',
+    },
+  }[language];
+
   const categories: { id: 'all' | FoodItem['category']; label: string }[] = [
-    { id: 'all', label: 'All Menu' },
-    { id: 'popcorn', label: 'Popcorn' },
-    { id: 'drinks', label: 'Soft Drinks' },
-    { id: 'snacks', label: 'Snacks' },
-    { id: 'combos', label: 'Combo Offers' },
+    { id: 'all', label: copy.all },
+    { id: 'popcorn', label: copy.popcorn },
+    { id: 'drinks', label: copy.drinks },
+    { id: 'snacks', label: copy.snacks },
+    { id: 'combos', label: copy.combos },
   ];
 
   const filtered =
@@ -27,11 +78,9 @@ export const FoodPage: React.FC = () => {
       <div className="mb-8">
         <div className="w-8 h-[2px] bg-[#C5A16A] mb-2" />
         <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#F5F0EB]">
-          Broadway Concession & Bar
+          {copy.title}
         </h1>
-        <p className="text-sm text-[#89848A] mt-2">
-          Pre-order artisan popcorn, chilled drinks, and combos. Your order connects directly to your ticket booking.
-        </p>
+        <p className="text-sm text-[#89848A] mt-2">{copy.sub}</p>
       </div>
 
       {/* Category Tabs */}
@@ -93,7 +142,7 @@ export const FoodPage: React.FC = () => {
                         <Minus className="w-4 h-4" />
                       </button>
                       <span className="text-sm font-semibold text-[#F5F0EB]">
-                        {inCart.quantity} in order
+                        {inCart.quantity} {copy.inOrder}
                       </span>
                       <button
                         onClick={() => updateFoodQty(item.id, inCart.quantity + 1)}
@@ -107,7 +156,7 @@ export const FoodPage: React.FC = () => {
                       onClick={() => addToFoodCart(item)}
                       className="w-full py-2.5 rounded bg-[#641E32]/25 hover:bg-[#641E32] border border-[#641E32] text-xs font-medium text-[#F5F0EB] transition-colors"
                     >
-                      Add to Order
+                      {copy.add}
                     </button>
                   )}
                 </div>
@@ -121,22 +170,20 @@ export const FoodPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <h3 className="font-editorial text-2xl text-[#F5F0EB] flex items-center gap-2">
               <Popcorn className="w-5 h-5 text-[#C5A16A]" />
-              Snack Order
+              {copy.orderTitle}
             </h3>
             {foodCart.length > 0 && (
               <button
                 onClick={clearFoodCart}
                 className="text-xs text-[#89848A] hover:text-red-400 flex items-center gap-1"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Clear
+                <Trash2 className="w-3.5 h-3.5" /> {copy.clear}
               </button>
             )}
           </div>
 
           {foodCart.length === 0 ? (
-            <p className="text-sm text-[#89848A] py-6 text-center">
-              Your concession basket is empty. Add popcorn or combos to attach to your cinema booking.
-            </p>
+            <p className="text-sm text-[#89848A] py-6 text-center">{copy.empty}</p>
           ) : (
             <div className="space-y-3 divide-y divide-[#2E282F]">
               {foodCart.map((c) => (
@@ -156,7 +203,7 @@ export const FoodPage: React.FC = () => {
           )}
 
           <div className="pt-4 border-t border-[#2E282F] flex items-center justify-between">
-            <span className="text-sm text-[#89848A]">Food Total</span>
+            <span className="text-sm text-[#89848A]">{copy.foodTotal}</span>
             <span className="text-xl font-semibold text-[#F5F0EB]">
               {total} {t('currency')}
             </span>
@@ -167,7 +214,7 @@ export const FoodPage: React.FC = () => {
             className="w-full py-3 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-sm font-medium flex items-center justify-center gap-2 transition-colors border border-[#C5A16A]/30"
           >
             <Ticket className="w-4 h-4 text-[#C5A16A]" />
-            Attach to Seat Booking
+            {copy.attach}
           </Link>
         </div>
       </div>

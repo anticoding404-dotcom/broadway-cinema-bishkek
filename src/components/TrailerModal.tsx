@@ -1,9 +1,18 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, ExternalLink } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const TrailerModal: React.FC = () => {
   const { trailerMovie, setTrailerMovie, getMovieTitle } = useApp();
+
+  useEffect(() => {
+    if (!trailerMovie) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTrailerMovie(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [trailerMovie, setTrailerMovie]);
 
   if (!trailerMovie) return null;
 
@@ -38,6 +47,7 @@ export const TrailerModal: React.FC = () => {
             )}
             <button
               onClick={() => setTrailerMovie(null)}
+              aria-label="Close trailer"
               className="p-1.5 rounded hover:bg-[#221E23] text-[#89848A] hover:text-[#F5F0EB]"
             >
               <X className="w-5 h-5" />

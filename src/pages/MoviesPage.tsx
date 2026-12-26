@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Filter, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MovieCard } from '../components/MovieCard';
@@ -9,11 +9,46 @@ interface MoviesPageProps {
 }
 
 export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' }) => {
-  const { movies, t } = useApp();
+  const { movies, t, language } = useApp();
   const [statusFilter, setStatusFilter] = useState<MovieStatus | 'all'>(defaultStatus);
+
+  useEffect(() => {
+    setStatusFilter(defaultStatus);
+  }, [defaultStatus]);
+
   const [genreFilter, setGenreFilter] = useState<string>('All');
   const [ageFilter, setAgeFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const copy = {
+    RU: {
+      sub: 'Актуальные премьеры и специальные показы Broadway Cinema Бишкек.',
+      all: 'Все фильмы',
+      genre: 'Жанр:',
+      age: 'Возраст:',
+      allOpt: 'Все',
+      empty: 'Фильмы не найдены',
+      emptySub: 'Попробуйте сбросить фильтр жанра или возраста.',
+    },
+    KG: {
+      sub: 'Broadway Cinema Бишкек кинотеатрындагы учурдагы тасмалар.',
+      all: 'Баары',
+      genre: 'Жанр:',
+      age: 'Жаш:',
+      allOpt: 'Баары',
+      empty: 'Тасма табылган жок',
+      emptySub: 'Жанр же жаш чектөөсүн тазалап көрүңүз.',
+    },
+    EN: {
+      sub: 'Curated premieres and special screenings at Broadway Cinema Bishkek (Demo Catalog).',
+      all: 'All Films',
+      genre: 'Genre:',
+      age: 'Age:',
+      allOpt: 'All',
+      empty: 'No movies match your filters',
+      emptySub: 'Try clearing a genre or age filter.',
+    },
+  }[language];
 
   const allGenres = useMemo(() => {
     const set = new Set<string>();
@@ -48,9 +83,7 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
         <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#F5F0EB]">
           {defaultStatus === 'coming_soon' ? t('nav_coming_soon') : t('nav_movies')}
         </h1>
-        <p className="text-sm text-[#89848A] mt-2">
-          Curated premieres and special screenings at Broadway Cinema Bishkek (Demo Catalog).
-        </p>
+        <p className="text-sm text-[#89848A] mt-2">{copy.sub}</p>
       </div>
 
       {/* Filters */}
@@ -68,7 +101,7 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
                     : 'bg-[#111013] text-[#89848A] border border-[#2E282F] hover:text-[#F5F0EB]'
                 }`}
               >
-                {st === 'all' ? 'All Films' : st === 'now_showing' ? t('section_now_showing') : t('section_coming_soon')}
+                {st === 'all' ? copy.all : st === 'now_showing' ? t('section_now_showing') : t('section_coming_soon')}
               </button>
             ))}
           </div>
@@ -89,6 +122,7 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
                 setSearchQuery('');
               }}
               className="p-2 rounded border border-[#2E282F] text-[#89848A] hover:text-[#F5F0EB] bg-[#111013]"
+              aria-label="Reset filters"
               title="Reset filters"
             >
               <RotateCcw className="w-4 h-4" />
@@ -98,7 +132,7 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
 
         <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#2E282F]/70">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-[#89848A] mr-1">Genre:</span>
+            <span className="text-xs text-[#89848A] mr-1">{copy.genre}</span>
             {allGenres.map((g) => (
               <button
                 key={g}
@@ -109,13 +143,13 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
                     : 'text-[#89848A] hover:text-[#F5F0EB]'
                 }`}
               >
-                {g}
+                {g === 'All' ? copy.allOpt : g}
               </button>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 ml-auto">
-            <span className="text-xs text-[#89848A] mr-1">Age:</span>
+            <span className="text-xs text-[#89848A] mr-1">{copy.age}</span>
             {ageRatings.map((a) => (
               <button
                 key={a}
@@ -126,7 +160,7 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
                     : 'text-[#89848A] hover:text-[#F5F0EB]'
                 }`}
               >
-                {a}
+                {a === 'All' ? copy.allOpt : a}
               </button>
             ))}
           </div>
@@ -136,11 +170,11 @@ export const MoviesPage: React.FC<MoviesPageProps> = ({ defaultStatus = 'all' })
       {/* Grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-20 bg-[#191619] border border-[#2E282F] rounded-md">
-          <p className="font-editorial text-2xl text-[#F5F0EB]">No movies match your filters</p>
-          <p className="text-sm text-[#89848A] mt-1">Try clearing a genre or age filter.</p>
+          <p className="font-editorial text-2xl text-[#F5F0EB]">{copy.empty}</p>
+          <p className="text-sm text-[#89848A] mt-1">{copy.emptySub}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
           {filtered.map((m) => (
             <MovieCard key={m.id} movie={m} />
           ))}

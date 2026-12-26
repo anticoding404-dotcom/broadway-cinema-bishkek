@@ -34,7 +34,77 @@ export const AdminPage: React.FC = () => {
     addFoodItem,
     deleteFoodItem,
     t,
+    language,
   } = useApp();
+
+  const copy = {
+    RU: {
+      lockedTitle: 'Панель администратора (Демо)',
+      lockedSub: 'Доступ ограничен демо-аккаунтом администратора. Войдите в демо-режим, чтобы управлять фильмами, сеансами, залами и баром.',
+      signInAdmin: 'Войти как Демо-Админ',
+      center: 'Broadway Cinema Бишкек · Центр управления (Демо)',
+      title: 'Админ-панель',
+      overview: 'Обзор',
+      movies: 'Фильмы',
+      sessions: 'Сеансы',
+      halls: 'Залы и места',
+      bookings: 'Брони',
+      users: 'Пользователи',
+      food: 'Кино-бар',
+      statMovies: 'Всего фильмов',
+      statSessions: 'Активные сеансы',
+      statBookings: 'Демо-брони',
+      statRev: 'Демо-выручка',
+      addMovie: 'Добавить фильм',
+      addSession: 'Добавить сеанс',
+      addItem: 'Добавить позицию',
+      noBookings: 'Бронирований пока нет.',
+    },
+    KG: {
+      lockedTitle: 'Админ панели (Демо)',
+      lockedSub: 'Бул бөлүм демо-администратор үчүн гана. Тасмаларды жана залдарды башкаруу үчүн кириңиз.',
+      signInAdmin: 'Демо-Админ болуп кирүү',
+      center: 'Broadway Cinema Бишкек · Башкаруу борбору',
+      title: 'Админ панели',
+      overview: 'Сереп',
+      movies: 'Тасмалар',
+      sessions: 'Сеанстар',
+      halls: 'Залдар',
+      bookings: 'Брондор',
+      users: 'Колдонуучулар',
+      food: 'Кино-бар',
+      statMovies: 'Тасмалар',
+      statSessions: 'Сеанстар',
+      statBookings: 'Брондор',
+      statRev: 'Демо-киреше',
+      addMovie: 'Тасма кошуу',
+      addSession: 'Сеанс кошуу',
+      addItem: 'Позиция кошуу',
+      noBookings: 'Брондор азырынча жок.',
+    },
+    EN: {
+      lockedTitle: 'Admin Route Protected (Demo)',
+      lockedSub: 'This administrative dashboard is restricted to demo admin accounts. Switch to the Demo Admin account below to manage movies, sessions, halls, and food.',
+      signInAdmin: 'Sign In as Demo Admin',
+      center: 'Broadway Cinema Bishkek · Demo Control Center',
+      title: 'Admin Dashboard',
+      overview: 'Overview',
+      movies: 'Movies',
+      sessions: 'Sessions',
+      halls: 'Halls & Seats',
+      bookings: 'Bookings',
+      users: 'Users',
+      food: 'Food Menu',
+      statMovies: 'Total Movies',
+      statSessions: 'Active Sessions',
+      statBookings: 'Demo Bookings',
+      statRev: 'Demo Revenue',
+      addMovie: 'Add Movie',
+      addSession: 'Add Session',
+      addItem: 'Add Item',
+      noBookings: 'No demo bookings recorded yet.',
+    },
+  }[language];
 
   const [tab, setTab] = useState<AdminTab>('overview');
 
@@ -61,15 +131,13 @@ export const AdminPage: React.FC = () => {
         <div className="w-14 h-14 rounded-full bg-[#641E32]/30 border border-[#C5A16A]/40 flex items-center justify-center mx-auto">
           <ShieldCheck className="w-7 h-7 text-[#C5A16A]" />
         </div>
-        <h1 className="font-editorial text-4xl text-[#F5F0EB]">Admin Route Protected (Demo)</h1>
-        <p className="text-sm text-[#89848A]">
-          This administrative dashboard is restricted to demo admin accounts. Switch to the Demo Admin account below to inspect and manage movies, sessions, halls, and food.
-        </p>
+        <h1 className="font-editorial text-4xl text-[#F5F0EB]">{copy.lockedTitle}</h1>
+        <p className="text-sm text-[#89848A]">{copy.lockedSub}</p>
         <button
           onClick={() => signInDemo('admin@broadway-demo.kg', 'admin')}
           className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-6 py-3 rounded text-sm font-medium border border-[#C5A16A]/30"
         >
-          Sign In as Demo Admin
+          {copy.signInAdmin}
         </button>
       </div>
     );
@@ -142,22 +210,20 @@ export const AdminPage: React.FC = () => {
   };
 
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Overview', icon: <ShieldCheck className="w-4 h-4" /> },
-    { id: 'movies', label: 'Movies', icon: <Film className="w-4 h-4" /> },
-    { id: 'sessions', label: 'Sessions', icon: <Calendar className="w-4 h-4" /> },
-    { id: 'halls', label: 'Halls & Seats', icon: <Armchair className="w-4 h-4" /> },
-    { id: 'bookings', label: 'Bookings', icon: <Ticket className="w-4 h-4" /> },
-    { id: 'users', label: 'Users', icon: <Users className="w-4 h-4" /> },
-    { id: 'food', label: 'Food Menu', icon: <Popcorn className="w-4 h-4" /> },
+    { id: 'overview', label: copy.overview, icon: <ShieldCheck className="w-4 h-4" /> },
+    { id: 'movies', label: copy.movies, icon: <Film className="w-4 h-4" /> },
+    { id: 'sessions', label: copy.sessions, icon: <Calendar className="w-4 h-4" /> },
+    { id: 'halls', label: copy.halls, icon: <Armchair className="w-4 h-4" /> },
+    { id: 'bookings', label: copy.bookings, icon: <Ticket className="w-4 h-4" /> },
+    { id: 'users', label: copy.users, icon: <Users className="w-4 h-4" /> },
+    { id: 'food', label: copy.food, icon: <Popcorn className="w-4 h-4" /> },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen space-y-8">
       <div>
-        <span className="text-xs uppercase tracking-widest text-[#C5A16A]">
-          Broadway Cinema Bishkek · Demo Control Center
-        </span>
-        <h1 className="font-editorial text-4xl text-[#F5F0EB] mt-1">Admin Dashboard</h1>
+        <span className="text-xs uppercase tracking-widest text-[#C5A16A]">{copy.center}</span>
+        <h1 className="font-editorial text-4xl text-[#F5F0EB] mt-1">{copy.title}</h1>
       </div>
 
       {/* Tabs */}
@@ -182,19 +248,19 @@ export const AdminPage: React.FC = () => {
       {tab === 'overview' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-6">
-            <span className="text-xs text-[#89848A]">Total Movies</span>
+            <span className="text-xs text-[#89848A]">{copy.statMovies}</span>
             <p className="text-3xl font-semibold text-[#F5F0EB] mt-2">{movies.length}</p>
           </div>
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-6">
-            <span className="text-xs text-[#89848A]">Active Sessions</span>
+            <span className="text-xs text-[#89848A]">{copy.statSessions}</span>
             <p className="text-3xl font-semibold text-[#F5F0EB] mt-2">{sessions.length}</p>
           </div>
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-6">
-            <span className="text-xs text-[#89848A]">Demo Bookings</span>
+            <span className="text-xs text-[#89848A]">{copy.statBookings}</span>
             <p className="text-3xl font-semibold text-[#C5A16A] mt-2">{bookings.length}</p>
           </div>
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-6">
-            <span className="text-xs text-[#89848A]">Demo Revenue</span>
+            <span className="text-xs text-[#89848A]">{copy.statRev}</span>
             <p className="text-3xl font-semibold text-[#F5F0EB] mt-2">
               {demoRevenue} {t('currency')}
             </p>

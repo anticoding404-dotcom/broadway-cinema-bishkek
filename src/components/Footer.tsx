@@ -4,7 +4,37 @@ import { MapPin, Phone, Clock, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const Footer: React.FC = () => {
-  const { t, halls } = useApp();
+  const { t, halls, language } = useApp();
+
+  const copy = {
+    RU: {
+      desc: 'Современный кинотеатр в ТРЦ Asia Mall (Бишкек) с синхронизированным 2D/3D-просмотром мест и мгновенным бронированием.',
+      badge: '3D-движок обзора мест',
+      nav: 'Навигация',
+      locTitle: 'Бишкек · Контакты (Демо)',
+      addr: 'Бишкек, пр. Чынгыза Айтматова, 3 (ТРЦ Asia Mall)',
+      hours: 'Ежедневно: 10:00 – 01:00',
+      note: 'Демо-бронирования моделируются локально и не являются реальной покупкой.',
+    },
+    KG: {
+      desc: 'Бишкектеги Asia Mall соода борборундагы 2D/3D орун көрүү жана тез брондоо системасы бар заманбап кинотеатр.',
+      badge: '3D орун көрүү системасы',
+      nav: 'Навигация',
+      locTitle: 'Бишкек · Дарек (Демо)',
+      addr: 'Бишкек, Чыңгыз Айтматов пр., 3 (Asia Mall)',
+      hours: 'Күн сайын: 10:00 – 01:00',
+      note: 'Демо-брондоо локалдык түрдө иштейт жана чыныгы сатып алуу эмес.',
+    },
+    EN: {
+      desc: 'Modern luxury cinema in Asia Mall (Bishkek) featuring synchronized 2D/3D auditorium seat previews and effortless booking.',
+      badge: '3D Seat Sightline Engine',
+      nav: 'Navigation',
+      locTitle: 'Bishkek Location (Demo)',
+      addr: 'Bishkek, Ch. Aitmatov Ave 3 (Asia Mall)',
+      hours: 'Daily: 10:00 – 01:00',
+      note: 'Demo bookings are simulated locally and are not real purchases.',
+    },
+  }[language];
 
   return (
     <footer className="bg-[#191619] border-t border-[#2E282F] mt-12 sm:mt-20 pb-20 sm:pb-0 no-print">
@@ -19,21 +49,19 @@ export const Footer: React.FC = () => {
                 BROADWAY
               </p>
               <p className="text-[10px] tracking-[0.28em] text-[#C5A16A] uppercase">
-                Bishkek · Kyrgyzstan
+                Asia Mall · Bishkek
               </p>
             </div>
           </div>
-          <p className="text-xs text-[#89848A] leading-relaxed">
-            A modern luxury cinema concept for Bishkek featuring synchronized 2D/3D auditorium seat previews, curated premieres, and effortless booking.
-          </p>
+          <p className="text-xs text-[#89848A] leading-relaxed">{copy.desc}</p>
           <div className="inline-flex items-center gap-1.5 text-[11px] text-[#C5A16A] bg-[#111013] px-3 py-1.5 rounded border border-[#2E282F]">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>3D Seat Sightline Engine</span>
+            <span>{copy.badge}</span>
           </div>
         </div>
 
         <div>
-          <h4 className="font-editorial text-lg text-[#F5F0EB] mb-4">Navigation</h4>
+          <h4 className="font-editorial text-lg text-[#F5F0EB] mb-4">{copy.nav}</h4>
           <ul className="space-y-2.5 text-sm text-[#89848A]">
             <li><Link to="/movies" className="hover:text-[#F5F0EB] transition-colors">{t('nav_movies')}</Link></li>
             <li><Link to="/coming-soon" className="hover:text-[#F5F0EB] transition-colors">{t('nav_coming_soon')}</Link></li>
@@ -57,14 +85,14 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="space-y-3 text-sm text-[#89848A]">
-          <h4 className="font-editorial text-lg text-[#F5F0EB] mb-4">Bishkek Location (Demo)</h4>
+          <h4 className="font-editorial text-lg text-[#F5F0EB] mb-4">{copy.locTitle}</h4>
           <p className="flex items-start gap-2.5">
             <MapPin className="w-4 h-4 text-[#C5A16A] shrink-0 mt-0.5" />
-            <span>Bishkek, Kyrgyzstan (Demo Redesign Showcase)</span>
+            <span>{copy.addr}</span>
           </p>
           <p className="flex items-center gap-2.5">
             <Clock className="w-4 h-4 text-[#C5A16A] shrink-0" />
-            <span>Daily: 10:00 – 01:00</span>
+            <span>{copy.hours}</span>
           </p>
           <p className="flex items-center gap-2.5">
             <Phone className="w-4 h-4 text-[#C5A16A] shrink-0" />
@@ -74,7 +102,7 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="border-t border-[#2E282F] py-5 px-4 text-center text-xs text-[#89848A]">
-        {t('footer_location')} · Demo bookings are simulated locally and are not real purchases.
+        {t('footer_location')} · {copy.note}
       </div>
     </footer>
   );

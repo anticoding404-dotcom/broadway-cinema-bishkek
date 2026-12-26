@@ -4,7 +4,40 @@ import { Eye, Ticket, Users, Maximize2, CheckCircle2, Info } from 'lucide-react'
 import { useApp } from '../context/AppContext';
 
 export const CinemasPage: React.FC = () => {
-  const { halls, sessions, movies, t, getHallDescription, getMovieTitle } = useApp();
+  const { halls, sessions, movies, t, language, getHallDescription, getMovieTitle } = useApp();
+
+  const copy = {
+    RU: {
+      sub: `Все ${halls.length} кинозалов Broadway в ТРЦ Asia Mall (Бишкек) с обзором в 3D.`,
+      specNote: 'Настраиваемые демо-параметры залов',
+      cap: 'Вместимость',
+      seatsWord: 'мест',
+      screen: 'Демо-экран',
+      std: 'Стандарт',
+      vip: 'VIP',
+      sesTitle: 'Сеансы в зале',
+    },
+    KG: {
+      sub: `Asia Mall (Бишкек) Broadway кинотеатрынын ${halls.length} залын 3D форматта көрүңүз.`,
+      specNote: 'Залдардын демо-мүнөздөмөлөрү',
+      cap: 'Сыйымдуулугу',
+      seatsWord: 'орун',
+      screen: 'Демо-экран',
+      std: 'Стандарт',
+      vip: 'VIP',
+      sesTitle: 'Залдагы сеанстар:',
+    },
+    EN: {
+      sub: `Explore all ${halls.length} auditoriums at Broadway Asia Mall (Bishkek) and preview any hall in 3D.`,
+      specNote: 'Configurable demo hall specifications',
+      cap: 'Capacity',
+      seatsWord: 'seats',
+      screen: 'Demo Screen',
+      std: 'Standard Price',
+      vip: 'VIP Price',
+      sesTitle: 'Sessions in',
+    },
+  }[language];
   const [searchParams] = useSearchParams();
   const initialHallId = searchParams.get('hall') || halls[0]?.id;
   const [selectedHallId, setSelectedHallId] = useState<string>(initialHallId);
@@ -27,14 +60,12 @@ export const CinemasPage: React.FC = () => {
           <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#F5F0EB]">
             {t('section_halls')}
           </h1>
-          <p className="text-sm text-[#89848A] mt-2">
-            Explore all {halls.length} auditoriums at Broadway Asia Mall (Bishkek) and preview any hall in 3D.
-          </p>
+          <p className="text-sm text-[#89848A] mt-2">{copy.sub}</p>
         </div>
 
         <div className="inline-flex items-center gap-2 text-xs text-[#C5A16A] bg-[#191619] border border-[#2E282F] px-3 py-2 rounded">
           <Info className="w-4 h-4 shrink-0" />
-          <span>Configurable demo hall specifications (not measured architectural plans)</span>
+          <span>{copy.specNote}</span>
         </div>
       </div>
 
@@ -93,28 +124,28 @@ export const CinemasPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-[#2E282F]">
                 <div>
                   <span className="text-xs text-[#89848A] flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-[#C5A16A]" /> Capacity
+                    <Users className="w-3.5 h-3.5 text-[#C5A16A]" /> {copy.cap}
                   </span>
                   <p className="text-lg font-semibold text-[#F5F0EB] mt-1">
-                    {activeHall.capacity} seats
+                    {activeHall.capacity} {copy.seatsWord}
                   </p>
                 </div>
                 <div>
                   <span className="text-xs text-[#89848A] flex items-center gap-1">
-                    <Maximize2 className="w-3.5 h-3.5 text-[#C5A16A]" /> Demo Screen
+                    <Maximize2 className="w-3.5 h-3.5 text-[#C5A16A]" /> {copy.screen}
                   </span>
                   <p className="text-lg font-semibold text-[#F5F0EB] mt-1">
                     {activeHall.screenWidthMeters}m × {activeHall.screenHeightMeters}m
                   </p>
                 </div>
                 <div>
-                  <span className="text-xs text-[#89848A]">Standard Price</span>
+                  <span className="text-xs text-[#89848A]">{copy.std}</span>
                   <p className="text-lg font-semibold text-[#F5F0EB] mt-1">
                     {activeHall.basePriceKgs} {t('currency')}
                   </p>
                 </div>
                 <div>
-                  <span className="text-xs text-[#89848A]">VIP Price</span>
+                  <span className="text-xs text-[#89848A]">{copy.vip}</span>
                   <p className="text-lg font-semibold text-[#C5A16A] mt-1">
                     {activeHall.vipPriceKgs} {t('currency')}
                   </p>
@@ -140,7 +171,7 @@ export const CinemasPage: React.FC = () => {
             <div className="bg-[#191619] border border-[#2E282F] rounded-md p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-editorial text-2xl text-[#F5F0EB]">
-                  Sessions in {activeHall.name}
+                  {copy.sesTitle} {activeHall.name}
                 </h3>
                 <Link
                   to={`/booking?hall=${activeHall.id}`}
