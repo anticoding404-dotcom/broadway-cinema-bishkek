@@ -28,7 +28,7 @@ export const CinemasPage: React.FC = () => {
             {t('section_halls')}
           </h1>
           <p className="text-sm text-[#89848A] mt-2">
-            Explore our five auditoriums in Bishkek and preview any hall in interactive 3D.
+            Explore all {halls.length} auditoriums at Broadway Asia Mall (Bishkek) and preview any hall in 3D.
           </p>
         </div>
 
@@ -65,7 +65,7 @@ export const CinemasPage: React.FC = () => {
                 alt={activeHall.name}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#111013] via-transparent to-black/30" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111013] via-[#111013]/75 to-black/40" />
               <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-[#C5A16A]">
@@ -144,7 +144,7 @@ export const CinemasPage: React.FC = () => {
                 </h3>
                 <Link
                   to={`/booking?hall=${activeHall.id}`}
-                  className="text-xs text-[#C5A16A] hover:underline"
+                  className="text-xs text-[#C5A16A] hover:underline whitespace-nowrap shrink-0"
                 >
                   {t('btn_book_seat')} →
                 </Link>
@@ -172,7 +172,7 @@ export const CinemasPage: React.FC = () => {
                       </div>
                       <Link
                         to={`/booking?session=${ses.id}`}
-                        className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium transition-colors"
+                        className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium transition-colors"
                       >
                         <Ticket className="w-3.5 h-3.5 text-[#C5A16A]" />
                         {t('btn_book_seat')}

@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Eye, RotateCcw, Map as MapIcon, Compass, Ruler, AlertTriangle, Move } from 'lucide-react';
+import {
+  Eye,
+  RotateCcw,
+  Map as MapIcon,
+  AlertTriangle,
+  Sun,
+  Moon,
+  Sparkles,
+} from 'lucide-react';
 import { CinemaHall, SeatConfig } from '../types/cinema';
 import { generateSeatsForHall } from '../data/hallsData';
 import { useApp } from '../context/AppContext';
@@ -39,7 +47,10 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const mountRef = useRef<HTMLDivElement>(null);
   const [webglSupported, setWebglSupported] = useState(true);
   const [viewMode, setViewMode] = useState<'overview' | 'seat'>('overview');
+  const [lightsOff, setLightsOff] = useState(false);
+
   const viewModeRef = useRef<'overview' | 'seat'>('overview');
+  const lightsOffRef = useRef(false);
 
   const seats = useMemo(() => generateSeatsForHall(hall), [hall]);
   const occupiedSet = useMemo(() => new Set(occupiedSeats), [occupiedSeats]);
@@ -49,8 +60,12 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const seatWorldPosRef = useRef<Map<string, SeatWorldPos>>(new Map());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const lightingRef = useRef<{
+    ambient: THREE.AmbientLight;
+    ceiling: THREE.DirectionalLight;
+    sconces: THREE.MeshBasicMaterial;
+  } | null>(null);
 
-  // Head-rotation state for seated eye-level mode
   const headLookRef = useRef({
     baseYaw: 0,
     basePitch: 0,
@@ -77,6 +92,14 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
   const screenZ = -4.2;
   const screenCenterY = hall.screenHeightMeters * 0.5 + 1.25;
+
+  const toggleCinemaLights = () => {
+    setLightsOff((prev) => {
+      const next = !prev;
+      lightsOffRef.current = next;
+      return next;
+    });
+  };
 
   const animateCameraTo = useCallback(
     (endPos: THREE.Vector3, endTarget: THREE.Vector3, targetMode: 'overview' | 'seat') => {
@@ -117,7 +140,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         controlsRef.current.enabled = false;
       }
 
-      // Compute natural forward direction from eyePosition to screen center
       const screenTarget = new THREE.Vector3(0, screenCenterY, screenZ);
       const dir = screenTarget.clone().sub(info.eyePosition).normalize();
       const baseYaw = Math.atan2(-dir.x, -dir.z);
@@ -192,7 +214,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     controls.target.set(0, 2.2, -2.0);
     controlsRef.current = controls;
 
-    // Auditorium dimensions
     const maxRowSeats = hall.rowSeatCounts
       ? Math.max(...hall.rowSeatCounts)
       : hall.seatsPerRow;
@@ -200,21 +221,21 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const hallDepth = hall.rows * hall.rowSpacingMeters + 12;
     const backWallZ = hallDepth - 5;
 
-    // Atmospheric cinema lighting
-    const ambient = new THREE.AmbientLight('#f5f0eb', 0.45);
+    const ambient = new THREE.AmbientLight('#f5f0eb', 0.48);
     scene.add(ambient);
 
-    // Dynamic screen bounce light illuminating the auditorium
-    const screenBounce = new THREE.PointLight('#e6d5c3', 3.2, 28, 1.4);
+    const screenBounce = new THREE.PointLight('#e6d5c3', 3.4, 30, 1.35);
     screenBounce.position.set(0, screenCenterY, screenZ + 2.2);
     scene.add(screenBounce);
 
-    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.55);
+    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.6);
     ceilingLight.position.set(0, 9.5, 4);
     ceilingLight.castShadow = true;
     scene.add(ceilingLight);
 
-    // Main stage floor
+    const sconceMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
+    lightingRef.current = { ambient, ceiling: ceilingLight, sconces: sconceMat };
+
     const stageFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(hallWidth, 9),
       new THREE.MeshStandardMaterial({ color: '#110e12', roughness: 0.85 })
@@ -224,7 +245,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     stageFloor.receiveShadow = true;
     scene.add(stageFloor);
 
-    // Load movie backdrop image for realistic cinema screen projection
     const projCanvas = document.createElement('canvas');
     projCanvas.width = 1024;
     projCanvas.height = 512;
@@ -244,7 +264,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       img.src = movieBackdropUrl;
     }
 
-    // Floating Silver Screen (curved)
     const screenGeo = new THREE.PlaneGeometry(hall.screenWidthMeters, hall.screenHeightMeters, 32, 1);
     const posAttr = screenGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
@@ -254,12 +273,10 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     }
     screenGeo.computeVertexNormals();
 
-    const screenMat = new THREE.MeshBasicMaterial({ map: screenTex });
-    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    const screenMesh = new THREE.Mesh(screenGeo, new THREE.MeshBasicMaterial({ map: screenTex }));
     screenMesh.position.set(0, screenCenterY, screenZ);
     scene.add(screenMesh);
 
-    // Subtle dark velvet masking frame & bias glow behind screen
     const backingMesh = new THREE.Mesh(
       new THREE.BoxGeometry(hall.screenWidthMeters + 0.35, hall.screenHeightMeters + 0.35, 0.12),
       new THREE.MeshStandardMaterial({ color: '#070608', roughness: 0.9 })
@@ -267,7 +284,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     backingMesh.position.set(0, screenCenterY, screenZ - 0.12);
     scene.add(backingMesh);
 
-    // Velvet stage curtains on left & right of screen
     const curtainMat = new THREE.MeshStandardMaterial({ color: '#2b0b15', roughness: 0.9 });
     [-1, 1].forEach((side) => {
       const curtain = new THREE.Mesh(
@@ -282,23 +298,22 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       scene.add(curtain);
     });
 
-    // Subtle projector beam cone from rear projection booth to screen
     const beamLength = backWallZ - screenZ - 1.0;
-    const beamGeo = new THREE.ConeGeometry(hall.screenWidthMeters * 0.42, beamLength, 24, 1, true);
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: '#f5e8d8',
-      transparent: true,
-      opacity: 0.032,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+    const beamMesh = new THREE.Mesh(
+      new THREE.ConeGeometry(hall.screenWidthMeters * 0.42, beamLength, 24, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#f5e8d8',
+        transparent: true,
+        opacity: 0.035,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
     beamMesh.rotation.x = Math.PI / 2;
     beamMesh.position.set(0, screenCenterY + 1.2, (backWallZ + screenZ) / 2);
     scene.add(beamMesh);
 
-    // Acoustic side walls, back wall & ceiling
     const wallMat = new THREE.MeshStandardMaterial({ color: '#171217', roughness: 0.88 });
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
     leftWall.position.set(-hallWidth / 2, 4.6, hallDepth / 2 - 5);
@@ -312,7 +327,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     backWall.position.set(0, 4.6, backWallZ);
     scene.add(backWall);
 
-    // Projection booth window on back wall
     const boothWindow = new THREE.Mesh(
       new THREE.PlaneGeometry(1.4, 0.6),
       new THREE.MeshBasicMaterial({ color: '#fff3e0' })
@@ -329,8 +343,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     ceiling.position.set(0, 9.0, hallDepth / 2 - 5);
     scene.add(ceiling);
 
-    // Warm architectural wall sconces
-    const sconceMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
     for (let z = -1; z < backWallZ - 1; z += 3.0) {
       [-hallWidth / 2 + 0.25, hallWidth / 2 - 0.25].forEach((x) => {
         const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, 0.16), sconceMat);
@@ -339,7 +351,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       });
     }
 
-    // Tiered rows & seats
     seatMeshesRef.current.clear();
     seatWorldPosRef.current.clear();
 
@@ -428,7 +439,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       });
     });
 
-    // Pointer interaction: Seated head-turn + 3D seat tap
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let isDragging = false;
@@ -495,19 +505,25 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       animId = requestAnimationFrame(animate);
       time += 0.016;
 
-      // Render realistic cinema screen frame
+      // Smoothly transition theater lighting (Pre-Show vs Movie Mode)
+      if (lightingRef.current) {
+        const targetAmb = lightsOffRef.current ? 0.12 : 0.48;
+        const targetCeil = lightsOffRef.current ? 0.08 : 0.6;
+        lightingRef.current.ambient.intensity += (targetAmb - lightingRef.current.ambient.intensity) * 0.08;
+        lightingRef.current.ceiling.intensity += (targetCeil - lightingRef.current.ceiling.intensity) * 0.08;
+        lightingRef.current.sconces.color.set(lightsOffRef.current ? '#3b2c1a' : '#C5A16A');
+      }
+
       if (ctx) {
         ctx.fillStyle = '#070608';
         ctx.fillRect(0, 0, 1024, 512);
 
         if (backdropLoaded && backdropImg) {
-          // Draw movie still in 2.39:1 cinematic aspect with subtle Ken Burns drift
           const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
           const dw = 1024 * zoom;
           const dh = 430 * zoom;
           ctx.drawImage(backdropImg, (1024 - dw) / 2, 41 + (430 - dh) / 2, dw, dh);
 
-          // Cinema dark vignette & projection warmth
           const vig = ctx.createRadialGradient(512, 256, 120, 512, 256, 560);
           vig.addColorStop(0, 'rgba(0,0,0,0.05)');
           vig.addColorStop(1, 'rgba(0,0,0,0.55)');
@@ -522,24 +538,19 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           ctx.fillRect(0, 41, 1024, 430);
         }
 
-        // Letterbox cinema bars
         ctx.fillStyle = '#040305';
         ctx.fillRect(0, 0, 1024, 41);
         ctx.fillRect(0, 471, 1024, 41);
 
-        // Subtle movie title watermark in bottom-left of frame
         ctx.fillStyle = 'rgba(245, 240, 235, 0.85)';
         ctx.font = '600 22px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.fillText(movieTitle.toUpperCase(), 512, 442);
 
-        // Subtle projector light flicker
-        const flicker = 3.0 + Math.sin(time * 7.0) * 0.15;
-        screenBounce.intensity = flicker;
+        screenBounce.intensity = 3.2 + Math.sin(time * 7.0) * 0.15;
         screenTex.needsUpdate = true;
       }
 
-      // Camera transition tween
       if (tweenRef.current?.active) {
         const tw = tweenRef.current;
         tw.progress = Math.min(1, tw.progress + 0.038);
@@ -554,7 +565,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           tw.active = false;
         }
       } else if (viewModeRef.current === 'seat') {
-        // Smooth head rotation in place (camera position stays fixed in the seat!)
         const hl = headLookRef.current;
         hl.yawOffset += (hl.targetYawOffset - hl.yawOffset) * 0.15;
         hl.pitchOffset += (hl.targetPitchOffset - hl.pitchOffset) * 0.15;
@@ -567,7 +577,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         camera.quaternion.setFromEuler(euler);
       } else {
         controls.update();
-        // Clamp overview camera strictly INSIDE the auditorium walls/ceiling/floor
         camera.position.x = THREE.MathUtils.clamp(camera.position.x, -hallWidth / 2 + 0.9, hallWidth / 2 - 0.9);
         camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.4, 7.6);
         camera.position.z = THREE.MathUtils.clamp(camera.position.z, -0.5, backWallZ - 0.9);
@@ -592,7 +601,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     };
   }, [hall, movieTitle, movieBackdropUrl, seats, screenCenterY, screenZ]);
 
-  // Synchronize seat colors
   useEffect(() => {
     seatMeshesRef.current.forEach((meshes, seatId) => {
       const isOccupied = occupiedSet.has(seatId);
@@ -649,11 +657,16 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const seatX = xOff - totalWidth / 2;
 
     const horizAngle = Math.round(Math.abs((Math.atan2(seatX, dz) * 180) / Math.PI));
+    const idealDist = hall.screenWidthMeters * 0.95;
+    const distPenalty = Math.min(22, Math.abs(distance - idealDist) * 2.4);
+    const anglePenalty = Math.min(20, horizAngle * 0.65);
+    const sightlineScore = Math.max(68, Math.round(100 - distPenalty - anglePenalty));
 
     return {
       seat: seatObj,
       distanceMeters: distance.toFixed(1),
       horizAngle,
+      sightlineScore,
     };
   }, [activeSeatId, seats, hall, screenCenterY, screenZ]);
 
@@ -673,100 +686,54 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
   return (
     <div className="relative bg-[#09080b] border border-[#2E282F] rounded-lg overflow-hidden">
-      {/* 3D Canvas with touch-action: none so mobile swipes rotate smoothly */}
+      {/* 3D Canvas */}
       <div
         ref={mountRef}
         style={{ touchAction: 'none' }}
-        className="w-full h-[380px] sm:h-[460px] lg:h-[540px] cursor-grab active:cursor-grabbing"
+        className="w-full h-[390px] sm:h-[470px] lg:h-[540px] cursor-grab active:cursor-grabbing"
       />
 
-      {/* Top Overlay */}
-      <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-        <div className="bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-3 py-2 pointer-events-auto max-w-[260px]">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#C5A16A]">
-            <Eye className="w-3.5 h-3.5" />
-            <span>{viewMode === 'seat' ? 'Seated Head-Turn View' : '3D Auditorium Overview'}</span>
-          </div>
+      {/* Minimal Top Status Pill (never blocks the cinema screen) */}
+      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="inline-flex items-center gap-2 bg-[#111013]/80 backdrop-blur-md border border-[#2E282F] rounded-full px-3 py-1 text-[11px] text-[#F5F0EB] pointer-events-auto truncate">
+          <Eye className="w-3.5 h-3.5 text-[#C5A16A] shrink-0" />
           {activeMetrics ? (
-            <div className="mt-1 space-y-0.5 text-xs text-[#F5F0EB]">
-              <p className="font-semibold">
-                Row {activeMetrics.seat.row} · Seat {activeMetrics.seat.number}{' '}
-                <span className="text-[#C5A16A] uppercase text-[10px]">
-                  ({activeMetrics.seat.category})
-                </span>
-              </p>
-              <div className="flex items-center gap-3 text-[11px] text-[#89848A]">
-                <span className="inline-flex items-center gap-1">
-                  <Ruler className="w-3 h-3 text-[#C5A16A]" />
-                  {activeMetrics.distanceMeters}m
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Compass className="w-3 h-3 text-[#C5A16A]" />
-                  {activeMetrics.horizAngle}° offset
-                </span>
-              </div>
-            </div>
+            <span className="truncate">
+              <strong>{activeMetrics.seat.row}-{activeMetrics.seat.number}</strong> · {activeMetrics.distanceMeters}m ·{' '}
+              <span className="text-[#C5A16A] inline-flex items-center gap-0.5">
+                <Sparkles className="w-3 h-3" /> {activeMetrics.sightlineScore}/100
+              </span>
+            </span>
           ) : (
-            <p className="text-[11px] text-[#89848A] mt-1">
-              Tap a seat in 2D or 3D, then view from it.
-            </p>
+            <span className="text-[#89848A] truncate">Tap any seat to inspect view</span>
           )}
         </div>
 
-        {/* Camera Action Buttons */}
-        <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-          {activeMetrics && (
-            <button
-              type="button"
-              onClick={() => handleViewFromSeat(activeMetrics.seat.id)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium border border-[#C5A16A]/40 shadow-lg transition-colors"
-            >
-              <Eye className="w-3.5 h-3.5 text-[#C5A16A]" />
-              {t('btn_view_from_seat')}
-            </button>
-          )}
+        {onReturnTo2D && (
           <button
             type="button"
-            onClick={handleResetCamera}
-            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded bg-[#191619]/90 hover:bg-[#221E23] text-[#F5F0EB] text-xs border border-[#2E282F] transition-colors"
+            onClick={onReturnTo2D}
+            className="lg:hidden pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#111013]/85 border border-[#2E282F] text-[11px] text-[#F5F0EB]"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#C5A16A]" />
-            {t('btn_reset_camera')}
+            <MapIcon className="w-3 h-3 text-[#C5A16A]" />
+            2D
           </button>
-          {onReturnTo2D && (
-            <button
-              type="button"
-              onClick={onReturnTo2D}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2 rounded bg-[#191619]/90 text-[#F5F0EB] text-xs border border-[#2E282F]"
-            >
-              <MapIcon className="w-3.5 h-3.5 text-[#C5A16A]" />
-              2D
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Bottom Helper & Seat Switcher */}
-      <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        {viewMode === 'seat' && (
-          <div className="inline-flex items-center gap-1.5 bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-2.5 py-1.5 text-[11px] text-[#89848A]">
-            <Move className="w-3.5 h-3.5 text-[#C5A16A]" />
-            <span>Drag / swipe to turn your head</span>
-          </div>
-        )}
-
-        {selectedSeats.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-2.5 py-1.5 pointer-events-auto ml-auto">
-            <span className="text-[11px] text-[#89848A] mr-1">Seats:</span>
+      {/* Bottom Compact Control Dock */}
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-col gap-2 pointer-events-none">
+        {selectedSeats.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
             {selectedSeats.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => handleViewFromSeat(s.id)}
-                className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 transition-colors ${
                   activeSeatId === s.id
                     ? 'bg-[#641E32] text-[#F5F0EB] border border-[#C5A16A]'
-                    : 'bg-[#191619] text-[#89848A] hover:text-[#F5F0EB] border border-[#2E282F]'
+                    : 'bg-[#111013]/85 text-[#89848A] border border-[#2E282F]'
                 }`}
               >
                 {s.row}-{s.number}
@@ -774,6 +741,43 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
             ))}
           </div>
         )}
+
+        <div className="flex items-center justify-between gap-2 pointer-events-auto bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded-md p-1.5">
+          <div className="flex items-center gap-1.5">
+            {activeMetrics && (
+              <button
+                type="button"
+                onClick={() => handleViewFromSeat(activeMetrics.seat.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium border border-[#C5A16A]/35 transition-colors"
+              >
+                <Eye className="w-3.5 h-3.5 text-[#C5A16A]" />
+                <span>{viewMode === 'seat' ? 'Center View' : t('btn_view_from_seat')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleResetCamera}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#191619] hover:bg-[#221E23] text-[#F5F0EB] text-xs border border-[#2E282F]"
+              title={t('btn_reset_camera')}
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#C5A16A]" />
+              <span className="hidden sm:inline">{t('btn_reset_camera')}</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleCinemaLights}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs border transition-colors ${
+              lightsOff
+                ? 'bg-[#C5A16A]/20 border-[#C5A16A] text-[#C5A16A]'
+                : 'bg-[#191619] border-[#2E282F] text-[#89848A] hover:text-[#F5F0EB]'
+            }`}
+          >
+            {lightsOff ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            <span>{lightsOff ? 'Movie Dark' : 'Hall Lights'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

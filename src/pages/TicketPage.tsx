@@ -59,25 +59,25 @@ export const TicketPage: React.FC = () => {
       {/* Premium Digital Ticket */}
       <div className="print-ticket bg-[#191619] border border-[#C5A16A]/40 rounded-lg overflow-hidden shadow-2xl">
         {/* Top Burgundy Header */}
-        <div className="bg-gradient-to-r from-[#3D101F] via-[#641E32] to-[#3D101F] px-6 py-5 flex items-center justify-between border-b border-[#C5A16A]/30">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-sm bg-[#111013] border border-[#C5A16A]/60 flex items-center justify-center">
-              <span className="font-editorial text-xl font-bold text-[#F5F0EB]">B</span>
+        <div className="bg-gradient-to-r from-[#3D101F] via-[#641E32] to-[#3D101F] px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 border-b border-[#C5A16A]/30">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-sm bg-[#111013] border border-[#C5A16A]/60 flex items-center justify-center shrink-0">
+              <span className="font-editorial text-lg sm:text-xl font-bold text-[#F5F0EB]">B</span>
             </div>
-            <div>
-              <p className="font-editorial text-xl font-semibold tracking-[0.18em] text-[#F5F0EB]">
+            <div className="min-w-0">
+              <p className="font-editorial text-base sm:text-xl font-semibold tracking-[0.14em] text-[#F5F0EB] truncate">
                 BROADWAY CINEMA
               </p>
-              <p className="text-[10px] tracking-[0.25em] text-[#C5A16A] uppercase">
-                Bishkek · Demo Digital Ticket
+              <p className="text-[9px] sm:text-[10px] tracking-[0.2em] text-[#C5A16A] uppercase truncate">
+                Asia Mall · Demo Ticket
               </p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-right shrink-0">
             <span className="text-[10px] uppercase tracking-wider text-[#F5F0EB]/70 block">
               Reference
             </span>
-            <span className="font-mono text-sm font-bold text-[#C5A16A]">
+            <span className="font-mono text-xs sm:text-sm font-bold text-[#C5A16A] whitespace-nowrap">
               {booking.referenceCode}
             </span>
           </div>

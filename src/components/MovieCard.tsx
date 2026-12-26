@@ -85,15 +85,15 @@ export const MovieCard: React.FC<MovieCardProps> = ({ movie, compact }) => {
       </div>
 
       {/* Info */}
-      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+      <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between gap-2.5">
         <div>
-          <h3 className="font-editorial text-xl font-semibold text-[#F5F0EB] leading-tight line-clamp-1">
+          <h3 className="font-editorial text-lg sm:text-xl font-semibold text-[#F5F0EB] leading-snug line-clamp-2">
             {title}
           </h3>
-          <p className="text-xs text-[#89848A] mt-1 line-clamp-1">
+          <p className="text-[11px] sm:text-xs text-[#89848A] mt-1 line-clamp-1">
             {movie.genre.join(' · ')}
           </p>
-          <div className="flex items-center gap-2 text-xs text-[#89848A] mt-2">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-[#89848A] mt-1.5">
             <Clock className="w-3.5 h-3.5 text-[#C5A16A]" />
             <span>
               {movie.durationMin} {t('min')}

@@ -31,7 +31,7 @@ export function App() {
         <ScrollToTop />
         <div className="min-h-screen flex flex-col bg-[#111013] text-[#F5F0EB]">
           <Navbar />
-          <main className="flex-1">
+          <main className="flex-1 pb-16 sm:pb-0">
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/movies" element={<MoviesPage defaultStatus="all" />} />

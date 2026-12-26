@@ -54,16 +54,16 @@ export const HomePage: React.FC = () => {
                 {getMovieTitle(heroMovie)}
               </h1>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-[#F5F0EB]/90">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-[#F5F0EB]/90">
                 <span className="inline-flex items-center gap-1 text-[#C5A16A] font-semibold">
                   <Star className="w-4 h-4 fill-[#C5A16A]" />
                   {heroMovie.rating.toFixed(1)}
                 </span>
-                <span className="text-[#89848A]">•</span>
-                <span>{heroMovie.genre.join(' · ')}</span>
-                <span className="text-[#89848A]">•</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-[#C5A16A]" />
+                <span className="px-2 py-0.5 rounded bg-[#191619]/80 border border-[#2E282F]">
+                  {heroMovie.genre.join(' · ')}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-[#C5A16A]" />
                   {heroMovie.durationMin} {t('min')}
                 </span>
                 <span className="px-2 py-0.5 text-xs border border-[#89848A]/50 rounded text-[#F5F0EB]">

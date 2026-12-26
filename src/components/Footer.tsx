@@ -7,8 +7,8 @@ export const Footer: React.FC = () => {
   const { t, halls } = useApp();
 
   return (
-    <footer className="bg-[#191619] border-t border-[#2E282F] mt-20 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
+    <footer className="bg-[#191619] border-t border-[#2E282F] mt-12 sm:mt-20 pb-20 sm:pb-0 no-print">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-sm bg-[#641E32] border border-[#C5A16A]/40 flex items-center justify-center">

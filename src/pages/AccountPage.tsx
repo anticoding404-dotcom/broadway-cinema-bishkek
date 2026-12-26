@@ -168,9 +168,10 @@ export const AccountPage: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#89848A]">
-              {currentUser.email} · {currentUser.phone}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#89848A]">
+              <span className="truncate">{currentUser.email}</span>
+              <span className="whitespace-nowrap">{currentUser.phone}</span>
+            </div>
           </div>
         </div>
 
@@ -195,39 +196,39 @@ export const AccountPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#2E282F] pb-3">
+      <div className="flex gap-2 border-b border-[#2E282F] pb-3 overflow-x-auto no-scrollbar">
         <button
           onClick={() => setActiveTab('tickets')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded text-xs font-medium ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'tickets'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
           <Ticket className="w-4 h-4" />
-          Digital Tickets & History ({userBookings.length})
+          Tickets ({userBookings.length})
         </button>
         <button
           onClick={() => setActiveTab('saved')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded text-xs font-medium ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'saved'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
           <Bookmark className="w-4 h-4" />
-          Saved Movies ({savedMovies.length})
+          Saved ({savedMovies.length})
         </button>
         <button
           onClick={() => setActiveTab('settings')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded text-xs font-medium ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'settings'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
           <Settings className="w-4 h-4" />
-          Account Settings
+          Settings
         </button>
       </div>
 

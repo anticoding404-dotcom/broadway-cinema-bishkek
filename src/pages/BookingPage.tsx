@@ -250,7 +250,7 @@ export const BookingPage: React.FC = () => {
 
       {/* Synchronized 2D Map + 3D Auditorium */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className={`lg:col-span-5 ${mobileView === '2d' ? 'block' : 'hidden lg:block'}`}>
+        <div className={`lg:col-span-5 ${mobileView === '2d' ? 'block' : 'hidden lg:block'} space-y-3`}>
           <SeatMap2D
             hall={activeHall}
             occupiedSeats={activeSession?.occupiedSeats || []}
@@ -260,6 +260,16 @@ export const BookingPage: React.FC = () => {
             priceVip={activeSession?.priceVip || activeHall.vipPriceKgs}
             onToggleSeat={handleToggleSeat}
           />
+          {selectedSeats.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMobileView('3d')}
+              className="lg:hidden w-full py-3 rounded-md bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium flex items-center justify-center gap-2 border border-[#C5A16A]/40 shadow-lg"
+            >
+              <Eye className="w-4 h-4 text-[#C5A16A]" />
+              Preview {selectedSeats.map((s) => s.id).join(', ')} in 3D
+            </button>
+          )}
         </div>
 
         <div className={`lg:col-span-7 ${mobileView === '3d' ? 'block' : 'hidden lg:block'}`}>

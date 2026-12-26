@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const SearchModal: React.FC = () => {
   const { searchOpen, setSearchOpen, movies, getMovieTitle, t } = useApp();
   const [query, setQuery] = useState('');
+  const location = useLocation();
+
+  useEffect(() => {
+    setSearchOpen(false);
+  }, [location.pathname, location.search, setSearchOpen]);
 
   if (!searchOpen) return null;
 
