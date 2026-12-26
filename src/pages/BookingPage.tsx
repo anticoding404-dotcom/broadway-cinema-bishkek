@@ -278,6 +278,7 @@ export const BookingPage: React.FC = () => {
             movieTitle={activeMovie ? getMovieTitle(activeMovie) : 'Broadway Premiere'}
             movieBackdropUrl={activeMovie?.backdropUrl}
             movieTrailerMp4Url={activeMovie?.trailerMp4Url}
+            movieTrailerYoutubeId={activeMovie?.trailerYoutubeId}
             occupiedSeats={activeSession?.occupiedSeats || []}
             selectedSeats={selectedSeats}
             focusedSeatId={focusedSeatId}

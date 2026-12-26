@@ -16,6 +16,8 @@ import {
   Sun,
   Moon,
   Sparkles,
+  Play,
+  X,
 } from 'lucide-react';
 import { CinemaHall, SeatConfig } from '../types/cinema';
 import { generateSeatsForHall } from '../data/hallsData';
@@ -26,6 +28,7 @@ interface Cinema3DViewProps {
   movieTitle: string;
   movieBackdropUrl?: string;
   movieTrailerMp4Url?: string;
+  movieTrailerYoutubeId?: string;
   occupiedSeats: string[];
   selectedSeats: SeatConfig[];
   focusedSeatId: string | null;
@@ -87,6 +90,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   hall,
   movieTitle,
   movieBackdropUrl,
+  movieTrailerMp4Url,
+  movieTrailerYoutubeId,
   occupiedSeats,
   selectedSeats,
   focusedSeatId,
@@ -99,6 +104,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const [webglSupported, setWebglSupported] = useState(true);
   const [viewMode, setViewMode] = useState<'overview' | 'seat'>('overview');
   const [lightsOff, setLightsOff] = useState(false);
+  const [playingTrailer, setPlayingTrailer] = useState(false);
 
   const viewModeRef = useRef<'overview' | 'seat'>('overview');
   const lightsOffRef = useRef(false);
@@ -909,6 +915,45 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         className="w-full h-[390px] sm:h-[470px] lg:h-[540px] cursor-grab active:cursor-grabbing"
       />
 
+      {/* In-Hall Cinema Screen Trailer Overlay */}
+      {playingTrailer && (
+        <div className="absolute inset-x-4 top-12 bottom-16 z-20 bg-black/95 border border-[#C5A16A]/50 rounded-md overflow-hidden shadow-[0_0_50px_rgba(197,161,106,0.25)] flex flex-col">
+          <div className="flex items-center justify-between px-3 py-1.5 bg-[#111013] border-b border-[#2E282F]">
+            <span className="text-[11px] uppercase tracking-wider text-[#C5A16A] truncate">
+              {movieTitle} · Cinema Screen
+            </span>
+            <button
+              type="button"
+              onClick={() => setPlayingTrailer(false)}
+              className="p-1 text-[#89848A] hover:text-[#F5F0EB]"
+              aria-label="Close trailer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 bg-black">
+            {movieTrailerMp4Url ? (
+              <video
+                src={movieTrailerMp4Url}
+                poster={movieBackdropUrl}
+                controls
+                autoPlay
+                playsInline
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <iframe
+                className="w-full h-full"
+                src={`https://www.youtube.com/embed/${movieTrailerYoutubeId || 'gNtfTK9uoAo'}?autoplay=1`}
+                title={movieTitle}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
         <div className="inline-flex items-center gap-2 bg-[#111013]/80 backdrop-blur-md border border-[#2E282F] rounded-full px-3 py-1 text-[11px] text-[#F5F0EB] pointer-events-auto truncate">
           <Eye className="w-3.5 h-3.5 text-[#C5A16A] shrink-0" />
@@ -979,18 +1024,42 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleCinemaLights}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs border transition-colors ${
-              lightsOff
-                ? 'bg-[#C5A16A]/20 border-[#C5A16A] text-[#C5A16A]'
-                : 'bg-[#191619] border-[#2E282F] text-[#89848A] hover:text-[#F5F0EB]'
-            }`}
-          >
-            {lightsOff ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            <span>{lightsOff ? 'Lights On' : 'Dim Lights'}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setPlayingTrailer((p) => {
+                  const next = !p;
+                  if (next && !lightsOffRef.current) {
+                    setLightsOff(true);
+                    lightsOffRef.current = true;
+                  }
+                  return next;
+                });
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs border transition-colors ${
+                playingTrailer
+                  ? 'bg-[#641E32] border-[#C5A16A] text-[#F5F0EB]'
+                  : 'bg-[#191619] border-[#2E282F] text-[#C5A16A] hover:border-[#C5A16A]'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span className="hidden sm:inline">{playingTrailer ? 'Stop' : 'Trailer'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleCinemaLights}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs border transition-colors ${
+                lightsOff
+                  ? 'bg-[#C5A16A]/20 border-[#C5A16A] text-[#C5A16A]'
+                  : 'bg-[#191619] border-[#2E282F] text-[#89848A] hover:text-[#F5F0EB]'
+              }`}
+            >
+              {lightsOff ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{lightsOff ? 'Lights On' : 'Dim Lights'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
