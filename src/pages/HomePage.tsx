@@ -220,7 +220,7 @@ export const HomePage: React.FC = () => {
             </button>
           )}
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-8 hero-dark-zone">
             <div className="max-w-2xl space-y-4 animate-fade-up">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-3 py-1 text-[10px] sm:text-[11px] uppercase tracking-[0.2em] font-semibold bg-[#641E32] text-[#F5F0EB] rounded-sm border border-[#C5A16A]/30">

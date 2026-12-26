@@ -16,6 +16,8 @@ import { initialFoodItems } from '../data/foodData';
 import { translations } from '../data/i18n';
 
 interface AppContextType {
+  theme: 'dark' | 'light';
+  toggleTheme: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
@@ -35,6 +37,7 @@ interface AppContextType {
   sessions: Session[];
   addSession: (session: Session) => void;
   deleteSession: (id: string) => void;
+  resetDemoData: () => void;
 
   foodItems: FoodItem[];
   addFoodItem: (item: FoodItem) => void;
@@ -90,6 +93,7 @@ const defaultUsers: UserProfile[] = [
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [language, setLanguage] = useState<Language>('RU');
   const [movies, setMovies] = useState<Movie[]>(initialMovies);
   const [halls, setHalls] = useState<CinemaHall[]>(initialHalls);
@@ -108,6 +112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        if (parsed.theme === 'light' || parsed.theme === 'dark') setTheme(parsed.theme);
         if (parsed.language) setLanguage(parsed.language);
         if (Array.isArray(parsed.movies) && parsed.movies.length > 0) setMovies(parsed.movies);
         if (Array.isArray(parsed.halls) && parsed.halls.length > 0) setHalls(parsed.halls);
@@ -122,12 +127,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // Apply theme class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light') {
+      root.classList.remove('dark');
+      root.classList.add('theme-light');
+    } else {
+      root.classList.add('dark');
+      root.classList.remove('theme-light');
+    }
+  }, [theme]);
+
   // Persist to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          theme,
           language,
           movies,
           halls,
@@ -141,7 +159,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // Ignore storage quota errors
     }
-  }, [language, movies, halls, sessions, foodItems, bookings, allUsers, currentUser]);
+  }, [theme, language, movies, halls, sessions, foodItems, bookings, allUsers, currentUser]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const resetDemoData = () => {
+    setMovies(initialMovies);
+    setHalls(initialHalls);
+    setSessions(initialSessions);
+    setFoodItems(initialFoodItems);
+    setBookings([]);
+    localStorage.removeItem(STORAGE_KEY);
+  };
 
   const t = useCallback(
     (key: string) => translations[language][key] || translations.EN[key] || key,
@@ -293,6 +322,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   return (
     <AppContext.Provider
       value={{
+        theme,
+        toggleTheme,
         language,
         setLanguage,
         t,
@@ -309,6 +340,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sessions,
         addSession,
         deleteSession,
+        resetDemoData,
         foodItems,
         addFoodItem,
         deleteFoodItem,

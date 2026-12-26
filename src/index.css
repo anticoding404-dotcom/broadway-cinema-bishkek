@@ -88,3 +88,70 @@
     box-shadow: none !important;
   }
 }
+
+/* Light Theme (Warm Cream Editorial Cinema) */
+html.theme-light,
+html.theme-light body {
+  background-color: #F6F2EC !important;
+  color: #191619 !important;
+}
+
+html.theme-light .bg-\[\#111013\],
+html.theme-light .bg-\[\#111013\]\/95 {
+  background-color: #F6F2EC !important;
+}
+
+html.theme-light .bg-\[\#191619\],
+html.theme-light .bg-\[\#191619\]\/95,
+html.theme-light .bg-\[\#191619\]\/90 {
+  background-color: #FFFFFF !important;
+}
+
+html.theme-light .bg-\[\#221E23\] {
+  background-color: #EFE9E0 !important;
+}
+
+html.theme-light .border-\[\#2E282F\] {
+  border-color: #DDD5CA !important;
+}
+
+html.theme-light .text-\[\#F5F0EB\] {
+  color: #191619 !important;
+}
+
+html.theme-light .text-\[\#89848A\] {
+  color: #635D64 !important;
+}
+
+html.theme-light .text-\[\#C5A16A\] {
+  color: #8E682E !important;
+}
+
+/* Keep crisp white text inside burgundy CTA buttons & dark photo overlays */
+html.theme-light .bg-\[\#641E32\],
+html.theme-light .bg-\[\#641E32\] *,
+html.theme-light .bg-\[\#3D101F\],
+html.theme-light .bg-\[\#3D101F\] *,
+html.theme-light .bg-gradient-to-r.from-\[\#3D101F\] * {
+  color: #F5F0EB !important;
+}
+
+html.theme-light .bg-\[\#641E32\] .text-\[\#C5A16A\] {
+  color: #E7C893 !important;
+}
+
+html.theme-light .hero-dark-zone,
+html.theme-light .hero-dark-zone h1,
+html.theme-light .hero-dark-zone p,
+html.theme-light .hero-dark-zone span {
+  color: #F5F0EB !important;
+}
+
+html.theme-light .hero-dark-zone .text-\[\#C5A16A\] {
+  color: #E7C893 !important;
+}
+
+html.theme-light .hero-dark-zone .bg-\[\#191619\]\/90,
+html.theme-light .hero-dark-zone .bg-\[\#191619\]\/80 {
+  background-color: rgba(25, 22, 25, 0.85) !important;
+}

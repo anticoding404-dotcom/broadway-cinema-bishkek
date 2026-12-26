@@ -11,12 +11,14 @@ import {
   Home,
   Film,
   Building2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Language } from '../types/cinema';
 
 export const Navbar: React.FC = () => {
-  const { language, setLanguage, t, currentUser, setSearchOpen, foodCart } = useApp();
+  const { language, setLanguage, theme, toggleTheme, t, currentUser, setSearchOpen, foodCart } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
 
@@ -106,6 +108,16 @@ export const Navbar: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            {/* Theme Switcher (Light / Dark) */}
+            <button
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+              className="p-2 text-[#89848A] hover:text-[#F5F0EB] hover:bg-[#191619] rounded transition-colors"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-[#C5A16A]" /> : <Moon className="w-4 h-4 text-[#641E32]" />}
+            </button>
 
             {/* Search */}
             <button

@@ -9,9 +9,12 @@ import {
   Popcorn,
   Plus,
   Trash2,
+  Star,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Movie, Session, FoodItem } from '../types/cinema';
+import { Movie, Session, FoodItem, MovieStatus } from '../types/cinema';
 import { availableDates } from '../data/sessionsData';
 
 type AdminTab = 'overview' | 'movies' | 'sessions' | 'halls' | 'bookings' | 'users' | 'food';
@@ -22,6 +25,7 @@ export const AdminPage: React.FC = () => {
     signInDemo,
     movies,
     addMovie,
+    updateMovie,
     deleteMovie,
     sessions,
     addSession,
@@ -33,21 +37,24 @@ export const AdminPage: React.FC = () => {
     foodItems,
     addFoodItem,
     deleteFoodItem,
+    resetDemoData,
     t,
     language,
+    getMovieTitle,
   } = useApp();
 
   const copy = {
     RU: {
       lockedTitle: 'Панель администратора (Демо)',
-      lockedSub: 'Доступ ограничен демо-аккаунтом администратора. Войдите в демо-режим, чтобы управлять фильмами, сеансами, залами и баром.',
+      lockedSub: 'Доступ ограничен демо-аккаунтом администратора. Войдите в демо-режим, чтобы управлять премьерами, сеансами, залами и баром.',
       signInAdmin: 'Войти как Демо-Админ',
-      center: 'Broadway Cinema Бишкек · Центр управления (Демо)',
+      center: 'Broadway Cinema Бишкек · Центр управления',
       title: 'Админ-панель',
+      resetBtn: 'Сбросить демо-данные',
       overview: 'Обзор',
-      movies: 'Фильмы',
+      movies: 'Премьеры и фильмы',
       sessions: 'Сеансы',
-      halls: 'Залы и места',
+      halls: 'Залы и 3D',
       bookings: 'Брони',
       users: 'Пользователи',
       food: 'Кино-бар',
@@ -55,21 +62,27 @@ export const AdminPage: React.FC = () => {
       statSessions: 'Активные сеансы',
       statBookings: 'Демо-брони',
       statRev: 'Демо-выручка',
-      addMovie: 'Добавить фильм',
-      addSession: 'Добавить сеанс',
-      addItem: 'Добавить позицию',
+      addMovieTitle: 'Добавить новую премьеру',
+      addMovieBtn: 'Добавить фильм',
+      addSessionTitle: 'Назначить новый сеанс',
+      addSessionBtn: 'Добавить сеанс',
+      addItem: 'Добавить в меню',
       noBookings: 'Бронирований пока нет.',
+      heroBadge: 'В Hero',
+      toggleStatus: 'Сменить статус',
+      filterAll: 'Все фильмы',
     },
     KG: {
       lockedTitle: 'Админ панели (Демо)',
-      lockedSub: 'Бул бөлүм демо-администратор үчүн гана. Тасмаларды жана залдарды башкаруу үчүн кириңиз.',
+      lockedSub: 'Бул бөлүм демо-администратор үчүн гана. Тасмаларды жана сеанстарды башкаруу үчүн кириңиз.',
       signInAdmin: 'Демо-Админ болуп кирүү',
       center: 'Broadway Cinema Бишкек · Башкаруу борбору',
       title: 'Админ панели',
+      resetBtn: 'Баштапкы абалга келтирүү',
       overview: 'Сереп',
       movies: 'Тасмалар',
       sessions: 'Сеанстар',
-      halls: 'Залдар',
+      halls: 'Залдар жана 3D',
       bookings: 'Брондор',
       users: 'Колдонуучулар',
       food: 'Кино-бар',
@@ -77,21 +90,27 @@ export const AdminPage: React.FC = () => {
       statSessions: 'Сеанстар',
       statBookings: 'Брондор',
       statRev: 'Демо-киреше',
-      addMovie: 'Тасма кошуу',
-      addSession: 'Сеанс кошуу',
-      addItem: 'Позиция кошуу',
+      addMovieTitle: 'Жаңы премьера кошуу',
+      addMovieBtn: 'Тасма кошуу',
+      addSessionTitle: 'Жаңы сеанс кошуу',
+      addSessionBtn: 'Сеанс кошуу',
+      addItem: 'Менюга кошуу',
       noBookings: 'Брондор азырынча жок.',
+      heroBadge: 'Hero-го',
+      toggleStatus: 'Статусту өзгөртүү',
+      filterAll: 'Бардык тасмалар',
     },
     EN: {
       lockedTitle: 'Admin Route Protected (Demo)',
-      lockedSub: 'This administrative dashboard is restricted to demo admin accounts. Switch to the Demo Admin account below to manage movies, sessions, halls, and food.',
+      lockedSub: 'Restricted to demo admin accounts. Sign in below to manage premieres, sessions, halls, and food.',
       signInAdmin: 'Sign In as Demo Admin',
-      center: 'Broadway Cinema Bishkek · Demo Control Center',
+      center: 'Broadway Cinema Bishkek · Control Center',
       title: 'Admin Dashboard',
+      resetBtn: 'Reset Demo Data',
       overview: 'Overview',
       movies: 'Movies',
       sessions: 'Sessions',
-      halls: 'Halls & Seats',
+      halls: 'Halls & 3D',
       bookings: 'Bookings',
       users: 'Users',
       food: 'Food Menu',
@@ -99,28 +118,46 @@ export const AdminPage: React.FC = () => {
       statSessions: 'Active Sessions',
       statBookings: 'Demo Bookings',
       statRev: 'Demo Revenue',
-      addMovie: 'Add Movie',
-      addSession: 'Add Session',
+      addMovieTitle: 'Add New Premiere',
+      addMovieBtn: 'Add Movie',
+      addSessionTitle: 'Schedule New Session',
+      addSessionBtn: 'Add Session',
       addItem: 'Add Item',
       noBookings: 'No demo bookings recorded yet.',
+      heroBadge: 'In Hero',
+      toggleStatus: 'Toggle Status',
+      filterAll: 'All Movies',
     },
   }[language];
 
   const [tab, setTab] = useState<AdminTab>('overview');
 
-  // New Movie Form state
-  const [newTitle, setNewTitle] = useState('');
-  const [newGenre, setNewGenre] = useState('Drama');
-  const [newDuration, setNewDuration] = useState(135);
+  // Rich Premiere Form State
+  const [newTitleRu, setNewTitleRu] = useState('');
+  const [newTitleEn, setNewTitleEn] = useState('');
+  const [newGenre, setNewGenre] = useState('Action');
+  const [newDuration, setNewDuration] = useState(125);
+  const [newAge, setNewAge] = useState<Movie['ageRating']>('12+');
+  const [newStatus, setNewStatus] = useState<MovieStatus>('now_showing');
   const [newDirector, setNewDirector] = useState('');
+  const [newPosterUrl, setNewPosterUrl] = useState('');
+  const [newTrailerYt, setNewTrailerYt] = useState('gNtfTK9uoAo');
+  const [newTrailerMp4, setNewTrailerMp4] = useState('');
+  const [newSynopsis, setNewSynopsis] = useState('');
+  const [newFeatured, setNewFeatured] = useState(true);
 
-  // New Session Form state
+  // Rich Session Form State
   const [sesMovieId, setSesMovieId] = useState(movies[0]?.id || '');
   const [sesHallId, setSesHallId] = useState(halls[0]?.id || '');
   const [sesDate, setSesDate] = useState(availableDates[0]);
   const [sesTime, setSesTime] = useState('20:30');
+  const [sesFormat, setSesFormat] = useState<Session['format']>('2D');
+  const [sesLang, setSesLang] = useState<Session['language']>('RU');
+  const [sesPriceStd, setSesPriceStd] = useState(halls[0]?.basePriceKgs || 420);
+  const [sesPriceVip, setSesPriceVip] = useState(halls[0]?.vipPriceKgs || 680);
+  const [sesFilterMovie, setSesFilterMovie] = useState('all');
 
-  // New Food Form state
+  // Food Form State
   const [foodName, setFoodName] = useState('');
   const [foodPrice, setFoodPrice] = useState(250);
   const [foodCat, setFoodCat] = useState<FoodItem['category']>('snacks');
@@ -145,33 +182,53 @@ export const AdminPage: React.FC = () => {
 
   const demoRevenue = bookings.reduce((sum, b) => sum + b.totalPriceKgs, 0);
 
+  const handleHallSelectInSession = (hallId: string) => {
+    setSesHallId(hallId);
+    const h = halls.find((item) => item.id === hallId);
+    if (h) {
+      setSesPriceStd(h.basePriceKgs);
+      setSesPriceVip(h.vipPriceKgs);
+      if (h.id === 'vip-hall') setSesFormat('VIP');
+    }
+  };
+
   const handleAddMovie = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (!newTitleRu.trim()) return;
+    const poster =
+      newPosterUrl.trim() ||
+      'https://cdn.p24.app/r/ps/kg/46/4631b0a7-9407-4bb5-a47f-e03637cce188/783e2cab-e899-4370-a17e-903fa737e0c4.jpg';
     const movie: Movie = {
       id: `mov-${Date.now()}`,
-      title: newTitle,
-      titleRu: newTitle,
-      titleKg: newTitle,
-      genre: [newGenre],
+      title: newTitleEn.trim() || newTitleRu.trim(),
+      titleRu: newTitleRu.trim(),
+      titleKg: newTitleRu.trim(),
+      genre: newGenre.split(',').map((g) => g.trim()).filter(Boolean),
       durationMin: Number(newDuration) || 120,
-      ageRating: '12+',
-      rating: 8.0,
+      ageRating: newAge,
+      rating: 8.5,
       releaseDate: availableDates[0],
-      director: newDirector || 'Guest Director',
-      cast: ['Ensemble Cast'],
-      synopsis: 'Added via Broadway Cinema Demo Admin Dashboard.',
-      synopsisRu: 'Добавлено через демо-панель администратора Broadway Cinema.',
-      synopsisKg: 'Broadway Cinema демо админ панели аркылуу кошулду.',
-      posterUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=80',
-      backdropUrl: 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1600&q=80',
-      trailerYoutubeId: 'Way9Dexny3w',
-      status: 'now_showing',
+      director: newDirector.trim() || 'Broadway Premiere',
+      cast: ['Premiere Cast'],
+      synopsis: newSynopsis.trim() || 'Added via Broadway Cinema Admin Dashboard.',
+      synopsisRu: newSynopsis.trim() || 'Премьера добавлена через панель администратора Broadway Cinema.',
+      synopsisKg: newSynopsis.trim() || 'Broadway Cinema админ панели аркылуу кошулду.',
+      posterUrl: poster,
+      backdropUrl: poster,
+      trailerYoutubeId: newTrailerYt.trim() || 'gNtfTK9uoAo',
+      trailerMp4Url: newTrailerMp4.trim() || undefined,
+      status: newStatus,
+      featured: newFeatured,
       popular: true,
+      recommended: true,
     };
     addMovie(movie);
-    setNewTitle('');
+    setNewTitleRu('');
+    setNewTitleEn('');
     setNewDirector('');
+    setNewPosterUrl('');
+    setNewTrailerMp4('');
+    setNewSynopsis('');
   };
 
   const handleAddSession = (e: React.FormEvent) => {
@@ -183,10 +240,10 @@ export const AdminPage: React.FC = () => {
       hallId: hall.id,
       date: sesDate,
       time: sesTime,
-      format: hall.id === 'vip-hall' ? 'VIP' : '2D',
-      language: 'RU',
-      priceStandard: hall.basePriceKgs,
-      priceVip: hall.vipPriceKgs,
+      format: sesFormat,
+      language: sesLang,
+      priceStandard: Number(sesPriceStd) || hall.basePriceKgs,
+      priceVip: Number(sesPriceVip) || hall.vipPriceKgs,
       occupiedSeats: [],
     };
     addSession(ses);
@@ -219,11 +276,25 @@ export const AdminPage: React.FC = () => {
     { id: 'food', label: copy.food, icon: <Popcorn className="w-4 h-4" /> },
   ];
 
+  const visibleSessions =
+    sesFilterMovie === 'all'
+      ? sessions
+      : sessions.filter((s) => s.movieId === sesFilterMovie);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen space-y-8">
-      <div>
-        <span className="text-xs uppercase tracking-widest text-[#C5A16A]">{copy.center}</span>
-        <h1 className="font-editorial text-4xl text-[#F5F0EB] mt-1">{copy.title}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="text-xs uppercase tracking-widest text-[#C5A16A]">{copy.center}</span>
+          <h1 className="font-editorial text-4xl text-[#F5F0EB] mt-1">{copy.title}</h1>
+        </div>
+        <button
+          onClick={resetDemoData}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#191619] border border-[#2E282F] hover:border-[#C5A16A] text-xs text-[#89848A] hover:text-[#F5F0EB] transition-colors"
+        >
+          <RotateCcw className="w-3.5 h-3.5 text-[#C5A16A]" />
+          {copy.resetBtn}
+        </button>
       </div>
 
       {/* Tabs */}
@@ -268,148 +339,331 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* MOVIES CRUD */}
+      {/* MOVIES & PREMIERES CRUD */}
       {tab === 'movies' && (
         <div className="space-y-6">
           <form
             onSubmit={handleAddMovie}
-            className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
+            className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 space-y-4"
           >
-            <div className="sm:col-span-2">
-              <label className="text-xs text-[#89848A] block mb-1">Movie Title</label>
-              <input
-                type="text"
-                required
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="e.g. The Brutalist"
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              />
+            <h2 className="font-editorial text-2xl text-[#F5F0EB] flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#C5A16A]" />
+              {copy.addMovieTitle}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Название (RU/KG) *</label>
+                <input
+                  type="text"
+                  required
+                  value={newTitleRu}
+                  onChange={(e) => setNewTitleRu(e.target.value)}
+                  placeholder="Напр. Бейиш 2"
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Title (EN)</label>
+                <input
+                  type="text"
+                  value={newTitleEn}
+                  onChange={(e) => setNewTitleEn(e.target.value)}
+                  placeholder="Optional English title"
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Жанр (через запятую)</label>
+                <input
+                  type="text"
+                  value={newGenre}
+                  onChange={(e) => setNewGenre(e.target.value)}
+                  placeholder="Drama, Action, Kyrgyzstan"
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs text-[#89848A] block mb-1">Мин.</label>
+                  <input
+                    type="number"
+                    value={newDuration}
+                    onChange={(e) => setNewDuration(Number(e.target.value))}
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#89848A] block mb-1">Возраст</label>
+                  <select
+                    value={newAge}
+                    onChange={(e) => setNewAge(e.target.value as Movie['ageRating'])}
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-2 py-2 text-sm text-[#F5F0EB]"
+                  >
+                    {['0+', '6+', '12+', '16+', '18+'].map((a) => (
+                      <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Режиссёр</label>
+                <input
+                  type="text"
+                  value={newDirector}
+                  onChange={(e) => setNewDirector(e.target.value)}
+                  placeholder="Руслан Акун"
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Статус</label>
+                <select
+                  value={newStatus}
+                  onChange={(e) => setNewStatus(e.target.value as MovieStatus)}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                >
+                  <option value="now_showing">Сейчас в кино</option>
+                  <option value="coming_soon">Скоро</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">URL постера</label>
+                <input
+                  type="url"
+                  value={newPosterUrl}
+                  onChange={(e) => setNewPosterUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">YouTube ID / MP4 URL</label>
+                <input
+                  type="text"
+                  value={newTrailerYt}
+                  onChange={(e) => setNewTrailerYt(e.target.value)}
+                  placeholder="gNtfTK9uoAo"
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
             </div>
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Genre</label>
-              <input
-                type="text"
-                value={newGenre}
-                onChange={(e) => setNewGenre(e.target.value)}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[#F5F0EB]">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newFeatured}
+                    onChange={(e) => setNewFeatured(e.target.checked)}
+                    className="accent-[#641E32]"
+                  />
+                  Показать на главном баннере (Hero)
+                </label>
+              </div>
+              <button
+                type="submit"
+                className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-5 py-2.5 rounded text-sm font-medium inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> {copy.addMovieBtn}
+              </button>
             </div>
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Duration (min)</label>
-              <input
-                type="number"
-                value={newDuration}
-                onChange={(e) => setNewDuration(Number(e.target.value))}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              />
-            </div>
-            <button
-              type="submit"
-              className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-4 py-2 rounded text-sm font-medium inline-flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" /> Add Movie
-            </button>
           </form>
 
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg divide-y divide-[#2E282F]">
             {movies.map((m) => (
-              <div key={m.id} className="p-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="font-editorial text-xl text-[#F5F0EB]">{m.title}</p>
-                  <p className="text-xs text-[#89848A]">
-                    {m.genre.join(', ')} · {m.durationMin} min · {m.status}
-                  </p>
+              <div key={m.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={m.posterUrl}
+                    alt={m.titleRu}
+                    className="w-10 h-14 object-cover rounded border border-[#2E282F] shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-editorial text-xl text-[#F5F0EB] truncate">
+                      {getMovieTitle(m)}
+                    </p>
+                    <p className="text-xs text-[#89848A]">
+                      {m.genre.join(', ')} · {m.durationMin} {t('min')} · {m.ageRating} ·{' '}
+                      <span className={m.status === 'now_showing' ? 'text-[#52996C]' : 'text-[#C5A16A]'}>
+                        {m.status === 'now_showing' ? 'В прокате' : 'Скоро'}
+                      </span>
+                    </p>
+                  </div>
                 </div>
-                <button
-                  onClick={() => deleteMovie(m.id)}
-                  className="p-2 text-[#89848A] hover:text-red-400"
-                  title="Delete movie"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => updateMovie({ ...m, featured: !m.featured })}
+                    className={`px-2.5 py-1 rounded text-xs border inline-flex items-center gap-1 ${
+                      m.featured
+                        ? 'bg-[#C5A16A]/20 border-[#C5A16A] text-[#C5A16A]'
+                        : 'bg-[#111013] border-[#2E282F] text-[#89848A]'
+                    }`}
+                  >
+                    <Star className="w-3 h-3 fill-current" />
+                    {copy.heroBadge}
+                  </button>
+                  <button
+                    onClick={() =>
+                      updateMovie({
+                        ...m,
+                        status: m.status === 'now_showing' ? 'coming_soon' : 'now_showing',
+                      })
+                    }
+                    className="px-2.5 py-1 rounded text-xs bg-[#111013] border border-[#2E282F] text-[#F5F0EB] hover:border-[#C5A16A]"
+                  >
+                    {copy.toggleStatus}
+                  </button>
+                  <button
+                    onClick={() => deleteMovie(m.id)}
+                    className="p-2 text-[#89848A] hover:text-red-400"
+                    title="Удалить фильм"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* SESSIONS */}
+      {/* SESSIONS CRUD */}
       {tab === 'sessions' && (
         <div className="space-y-6">
           <form
             onSubmit={handleAddSession}
-            className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
+            className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 space-y-4"
           >
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Movie</label>
-              <select
-                value={sesMovieId}
-                onChange={(e) => setSesMovieId(e.target.value)}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+            <h2 className="font-editorial text-2xl text-[#F5F0EB]">{copy.addSessionTitle}</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Фильм</label>
+                <select
+                  value={sesMovieId}
+                  onChange={(e) => setSesMovieId(e.target.value)}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                >
+                  {movies.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {getMovieTitle(m)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Зал</label>
+                <select
+                  value={sesHallId}
+                  onChange={(e) => handleHallSelectInSession(e.target.value)}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                >
+                  {halls.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Дата</label>
+                <input
+                  type="date"
+                  value={sesDate}
+                  onChange={(e) => setSesDate(e.target.value)}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Время</label>
+                <input
+                  type="time"
+                  value={sesTime}
+                  onChange={(e) => setSesTime(e.target.value)}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Формат</label>
+                <select
+                  value={sesFormat}
+                  onChange={(e) => setSesFormat(e.target.value as Session['format'])}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                >
+                  {['2D', '3D', 'Dolby Atmos', 'VIP', 'IMAX'].map((f) => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-[#89848A] block mb-1">Язык показа</label>
+                <select
+                  value={sesLang}
+                  onChange={(e) => setSesLang(e.target.value as Session['language'])}
+                  className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                >
+                  <option value="RU">RU</option>
+                  <option value="KG">KG</option>
+                  <option value="EN / Sub">EN / Sub</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs text-[#89848A] block mb-1">Цена (СОМ)</label>
+                  <input
+                    type="number"
+                    value={sesPriceStd}
+                    onChange={(e) => setSesPriceStd(Number(e.target.value))}
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[#89848A] block mb-1">VIP (СОМ)</label>
+                  <input
+                    type="number"
+                    value={sesPriceVip}
+                    onChange={(e) => setSesPriceVip(Number(e.target.value))}
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-4 py-2 rounded text-sm font-medium inline-flex items-center justify-center gap-1.5"
               >
-                {movies.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                  </option>
-                ))}
-              </select>
+                <Plus className="w-4 h-4" /> {copy.addSessionBtn}
+              </button>
             </div>
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Hall</label>
-              <select
-                value={sesHallId}
-                onChange={(e) => setSesHallId(e.target.value)}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              >
-                {halls.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Date</label>
-              <input
-                type="date"
-                value={sesDate}
-                onChange={(e) => setSesDate(e.target.value)}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-[#89848A] block mb-1">Time</label>
-              <input
-                type="time"
-                value={sesTime}
-                onChange={(e) => setSesTime(e.target.value)}
-                className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
-              />
-            </div>
-            <button
-              type="submit"
-              className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-4 py-2 rounded text-sm font-medium inline-flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" /> Add Session
-            </button>
           </form>
 
+          <div className="flex items-center gap-3">
+            <select
+              value={sesFilterMovie}
+              onChange={(e) => setSesFilterMovie(e.target.value)}
+              className="bg-[#191619] border border-[#2E282F] rounded px-3 py-2 text-xs text-[#F5F0EB]"
+            >
+              <option value="all">{copy.filterAll} ({sessions.length})</option>
+              {movies.map((m) => (
+                <option key={m.id} value={m.id}>{getMovieTitle(m)}</option>
+              ))}
+            </select>
+          </div>
+
           <div className="bg-[#191619] border border-[#2E282F] rounded-lg divide-y divide-[#2E282F] max-h-[480px] overflow-y-auto">
-            {sessions.slice(0, 30).map((s) => {
+            {visibleSessions.slice(0, 40).map((s) => {
               const m = movies.find((mv) => mv.id === s.movieId);
               const h = halls.find((hl) => hl.id === s.hallId);
               return (
                 <div key={s.id} className="p-3.5 flex items-center justify-between text-sm">
                   <div>
-                    <span className="text-[#F5F0EB] font-medium">{m?.title}</span>
+                    <span className="text-[#F5F0EB] font-medium">{m ? getMovieTitle(m) : 'Movie'}</span>
                     <span className="text-xs text-[#89848A] ml-3">
-                      {h?.name} · {s.date} {s.time} ({s.format})
+                      {h?.name} · {s.date} {s.time} ({s.format}, {s.language}) · {s.priceStandard}/{s.priceVip} {t('currency')}
                     </span>
                   </div>
                   <button
                     onClick={() => deleteSession(s.id)}
                     className="p-1.5 text-[#89848A] hover:text-red-400"
+                    title="Удалить сеанс"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -420,18 +674,18 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* HALLS & SEATS */}
+      {/* HALLS & 3D GEOMETRY */}
       {tab === 'halls' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {halls.map((h) => (
             <div key={h.id} className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-editorial text-2xl text-[#F5F0EB]">{h.name}</h3>
-                <span className="text-xs text-[#C5A16A]">{h.capacity} seats</span>
+                <span className="text-xs text-[#C5A16A]">{h.capacity} мест</span>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <label className="text-[#89848A] block mb-1">Standard Price (KGS)</label>
+                  <label className="text-[#89848A] block mb-1">Стандарт (СОМ)</label>
                   <input
                     type="number"
                     value={h.basePriceKgs}
@@ -442,12 +696,36 @@ export const AdminPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[#89848A] block mb-1">VIP Price (KGS)</label>
+                  <label className="text-[#89848A] block mb-1">VIP (СОМ)</label>
                   <input
                     type="number"
                     value={h.vipPriceKgs}
                     onChange={(e) =>
                       updateHall({ ...h, vipPriceKgs: Number(e.target.value) || 0 })
+                    }
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-[#F5F0EB]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[#89848A] block mb-1">Экран (шир. м)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={h.screenWidthMeters}
+                    onChange={(e) =>
+                      updateHall({ ...h, screenWidthMeters: Number(e.target.value) || 10 })
+                    }
+                    className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-[#F5F0EB]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[#89848A] block mb-1">Подъём ряда (м)</label>
+                  <input
+                    type="number"
+                    step="0.02"
+                    value={h.tierRiseMeters}
+                    onChange={(e) =>
+                      updateHall({ ...h, tierRiseMeters: Number(e.target.value) || 0.32 })
                     }
                     className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-[#F5F0EB]"
                   />
@@ -462,9 +740,7 @@ export const AdminPage: React.FC = () => {
       {tab === 'bookings' && (
         <div className="bg-[#191619] border border-[#2E282F] rounded-lg overflow-hidden">
           {bookings.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#89848A]">
-              No demo bookings recorded yet.
-            </div>
+            <div className="p-10 text-center text-sm text-[#89848A]">{copy.noBookings}</div>
           ) : (
             <div className="divide-y divide-[#2E282F]">
               {bookings.map((b) => (
@@ -475,7 +751,7 @@ export const AdminPage: React.FC = () => {
                       {b.userName} ({b.userEmail})
                     </p>
                     <p className="text-xs text-[#89848A]">
-                      {b.date} {b.time} · Seats: {b.seats.map((s) => s.id).join(', ')}
+                      {b.date} {b.time} · {b.seats.map((s) => s.id).join(', ')}
                     </p>
                   </div>
                   <span className="text-[#C5A16A] font-semibold">
@@ -513,31 +789,31 @@ export const AdminPage: React.FC = () => {
             className="bg-[#191619] border border-[#2E282F] rounded-lg p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
           >
             <div>
-              <label className="text-xs text-[#89848A] block mb-1">Item Name</label>
+              <label className="text-xs text-[#89848A] block mb-1">Название</label>
               <input
                 type="text"
                 required
                 value={foodName}
                 onChange={(e) => setFoodName(e.target.value)}
-                placeholder="e.g. Truffle Popcorn"
+                placeholder="Напр. Трюфельный попкорн"
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
               />
             </div>
             <div>
-              <label className="text-xs text-[#89848A] block mb-1">Category</label>
+              <label className="text-xs text-[#89848A] block mb-1">Категория</label>
               <select
                 value={foodCat}
                 onChange={(e) => setFoodCat(e.target.value as FoodItem['category'])}
                 className="w-full bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-sm text-[#F5F0EB]"
               >
-                <option value="popcorn">Popcorn</option>
-                <option value="drinks">Drinks</option>
-                <option value="snacks">Snacks</option>
-                <option value="combos">Combos</option>
+                <option value="popcorn">Попкорн</option>
+                <option value="drinks">Напитки</option>
+                <option value="snacks">Снэки</option>
+                <option value="combos">Комбо</option>
               </select>
             </div>
             <div>
-              <label className="text-xs text-[#89848A] block mb-1">Price (KGS)</label>
+              <label className="text-xs text-[#89848A] block mb-1">Цена ({t('currency')})</label>
               <input
                 type="number"
                 value={foodPrice}
@@ -549,7 +825,7 @@ export const AdminPage: React.FC = () => {
               type="submit"
               className="bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] px-4 py-2 rounded text-sm font-medium inline-flex items-center justify-center gap-1.5"
             >
-              <Plus className="w-4 h-4" /> Add Item
+              <Plus className="w-4 h-4" /> {copy.addItem}
             </button>
           </form>
 
@@ -557,7 +833,7 @@ export const AdminPage: React.FC = () => {
             {foodItems.map((f) => (
               <div key={f.id} className="p-4 flex items-center justify-between text-sm">
                 <div>
-                  <p className="text-[#F5F0EB] font-medium">{f.name}</p>
+                  <p className="text-[#F5F0EB] font-medium">{f.nameRu || f.name}</p>
                   <p className="text-xs text-[#89848A]">
                     {f.category} · {f.priceKgs} {t('currency')}
                   </p>
