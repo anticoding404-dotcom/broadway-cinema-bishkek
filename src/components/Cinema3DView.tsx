@@ -4,10 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import {
   Eye,
   RotateCcw,
@@ -17,7 +14,7 @@ import {
   Moon,
   Sparkles,
   Play,
-  X,
+  Square,
 } from 'lucide-react';
 import { CinemaHall, SeatConfig } from '../types/cinema';
 import { generateSeatsForHall } from '../data/hallsData';
@@ -100,7 +97,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   onReturnTo2D,
 }) => {
   const { t } = useApp();
-  const mountRef = useRef<HTMLDivElement>(null);
+  const webglMountRef = useRef<HTMLDivElement>(null);
+  const cssMountRef = useRef<HTMLDivElement>(null);
   const [webglSupported, setWebglSupported] = useState(true);
   const [viewMode, setViewMode] = useState<'overview' | 'seat'>('overview');
   const [lightsOff, setLightsOff] = useState(false);
@@ -108,6 +106,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
   const viewModeRef = useRef<'overview' | 'seat'>('overview');
   const lightsOffRef = useRef(false);
+  const playingTrailerRef = useRef(false);
 
   const seats = useMemo(() => generateSeatsForHall(hall), [hall]);
   const occupiedSet = useMemo(() => new Set(occupiedSeats), [occupiedSeats]);
@@ -129,6 +128,12 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const seatWorldPosRef = useRef<Map<string, SeatWorldPos>>(new Map());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const screenMeshRef = useRef<{
+    mesh: THREE.Mesh;
+    fallbackMat: THREE.MeshBasicMaterial;
+    cutoutMat: THREE.MeshBasicMaterial;
+  } | null>(null);
+  const cssVideoContainerRef = useRef<HTMLDivElement | null>(null);
   const lightingRef = useRef<{
     ambient: THREE.AmbientLight;
     ceiling: THREE.DirectionalLight;
@@ -170,6 +175,43 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       return next;
     });
   };
+
+  // Toggle real trailer directly inside the 3D screen cutout
+  useEffect(() => {
+    playingTrailerRef.current = playingTrailer;
+    const scr = screenMeshRef.current;
+    const holder = cssVideoContainerRef.current;
+    if (!scr || !holder) return;
+
+    if (playingTrailer) {
+      scr.mesh.material = scr.cutoutMat;
+      holder.innerHTML = '';
+      if (movieTrailerMp4Url) {
+        const video = document.createElement('video');
+        video.src = movieTrailerMp4Url;
+        video.autoplay = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.controls = false;
+        video.style.width = '100%';
+        video.style.height = '100%';
+        video.style.objectFit = 'cover';
+        holder.appendChild(video);
+        video.play().catch(() => {});
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube.com/embed/${movieTrailerYoutubeId || 'gNtfTK9uoAo'}?autoplay=1&rel=0&modestbranding=1`;
+        iframe.style.width = '100%';
+        iframe.style.height = '100%';
+        iframe.style.border = '0';
+        iframe.allow = 'autoplay; encrypted-media';
+        holder.appendChild(iframe);
+      }
+    } else {
+      scr.mesh.material = scr.fallbackMat;
+      holder.innerHTML = '';
+    }
+  }, [playingTrailer, movieTrailerMp4Url, movieTrailerYoutubeId]);
 
   const animateCameraTo = useCallback(
     (endPos: THREE.Vector3, endTarget: THREE.Vector3, targetMode: 'overview' | 'seat') => {
@@ -241,8 +283,9 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   }, [hall.rows, hall.rowSpacingMeters, animateCameraTo]);
 
   useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return;
+    const webglContainer = webglMountRef.current;
+    const cssContainer = cssMountRef.current;
+    if (!webglContainer || !cssContainer) return;
 
     const testCanvas = document.createElement('canvas');
     const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
@@ -253,22 +296,33 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
     RectAreaLightUniformsLib.init();
 
-    const width = container.clientWidth || 800;
-    const height = container.clientHeight || 500;
+    const width = webglContainer.clientWidth || 800;
+    const height = webglContainer.clientHeight || 500;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // WebGL Renderer with alpha: true so CSS3D video shows cleanly through the screen cutout!
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setClearColor(0x000000, 0);
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    webglContainer.innerHTML = '';
+    webglContainer.appendChild(renderer.domElement);
+
+    // CSS3D Renderer positioned underneath WebGL for real in-screen video playback
+    const cssRenderer = new CSS3DRenderer();
+    cssRenderer.setSize(width, height);
+    cssContainer.innerHTML = '';
+    cssContainer.appendChild(cssRenderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#050407');
-    scene.fog = new THREE.FogExp2('#050407', 0.014);
+    const cssScene = new THREE.Scene();
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -281,11 +335,20 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     camera.position.copy(initialCamPos);
     cameraRef.current = camera;
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.22, 0.55, 0.85);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
+    // Create CSS3DObject sized and positioned to match the 3D cinema screen
+    const cssWidthPx = 1024;
+    const cssHeightPx = Math.round(1024 * (hall.screenHeightMeters / hall.screenWidthMeters));
+    const videoHolder = document.createElement('div');
+    videoHolder.style.width = `${cssWidthPx}px`;
+    videoHolder.style.height = `${cssHeightPx}px`;
+    videoHolder.style.backgroundColor = '#050407';
+    cssVideoContainerRef.current = videoHolder;
+
+    const cssScreenObj = new CSS3DObject(videoHolder);
+    const scaleFactor = hall.screenWidthMeters / cssWidthPx;
+    cssScreenObj.scale.set(scaleFactor, scaleFactor, 1);
+    cssScreenObj.position.set(0, screenCenterY, screenZ - 0.02);
+    cssScene.add(cssScreenObj);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -302,7 +365,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const maxRowSeats = hall.rowSeatCounts
       ? Math.max(...hall.rowSeatCounts)
       : hall.seatsPerRow;
-    // Continuous rows (no center gap) + wide side aisles for authentic Broadway layout
     const seatSpacingX = isVipHall ? 0.90 : 0.62;
     const sideAisleWidth = 1.45;
     const hallWidth = Math.max(14.5, maxRowSeats * seatSpacingX + sideAisleWidth * 2 + 0.8);
@@ -312,7 +374,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const ambient = new THREE.AmbientLight('#f5f0eb', 0.30);
     scene.add(ambient);
 
-    // Real full-screen RectAreaLight casting natural cinema light across every seat & aisle!
     const screenAreaLight = new THREE.RectAreaLight(
       '#ffe9d1',
       3.8,
@@ -344,7 +405,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     stageFloor.receiveShadow = true;
     scene.add(stageFloor);
 
-    // Floating Silver Screen (Barco style)
+    // Cinema Screen (switches between Fallback Canvas & Transparent Cutout for CSS3D Trailer)
     const projCanvas = document.createElement('canvas');
     projCanvas.width = 1024;
     projCanvas.height = 512;
@@ -373,25 +434,44 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     }
     screenGeo.computeVertexNormals();
 
-    const screenMat = new THREE.MeshBasicMaterial({ map: fallbackTex });
-    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    const fallbackMat = new THREE.MeshBasicMaterial({ map: fallbackTex });
+    const cutoutMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      opacity: 0,
+      transparent: false,
+      blending: THREE.NoBlending,
+    });
+    const screenMesh = new THREE.Mesh(screenGeo, fallbackMat);
     screenMesh.position.set(0, screenCenterY, screenZ);
     scene.add(screenMesh);
+    screenMeshRef.current = { mesh: screenMesh, fallbackMat, cutoutMat };
 
-    const backingMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(hall.screenWidthMeters + 0.16, hall.screenHeightMeters + 0.16, 0.12),
-      new THREE.MeshStandardMaterial({ color: '#040305', roughness: 0.92 })
+    // Left/Right/Top/Bottom screen border frame (instead of solid backing box so CSS3D shows through!)
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#040305', roughness: 0.92 });
+    const topFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(hall.screenWidthMeters + 0.3, 0.14, 0.16),
+      frameMat
     );
-    backingMesh.position.set(0, screenCenterY, screenZ - 0.14);
-    scene.add(backingMesh);
+    topFrame.position.set(0, screenCenterY + hall.screenHeightMeters / 2 + 0.06, screenZ);
+    scene.add(topFrame);
 
-    // Acoustic matte dark walls & panels
+    const bottomFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(hall.screenWidthMeters + 0.3, 0.14, 0.16),
+      frameMat
+    );
+    bottomFrame.position.set(0, screenCenterY - hall.screenHeightMeters / 2 - 0.06, screenZ);
+    scene.add(bottomFrame);
+
+    // Acoustic matte dark walls (front wall has cutout around screen or sits behind CSS3D)
     const wallMat = new THREE.MeshStandardMaterial({ color: '#100d11', roughness: 0.92 });
     const panelMat = new THREE.MeshStandardMaterial({ color: '#181319', roughness: 0.85 });
 
-    const frontWall = new THREE.Mesh(new THREE.BoxGeometry(hallWidth, 9.2, 0.4), wallMat);
-    frontWall.position.set(0, 4.6, screenZ - 0.4);
-    scene.add(frontWall);
+    const sideCurtainW = Math.max(0.5, (hallWidth - hall.screenWidthMeters) / 2);
+    [-1, 1].forEach((side) => {
+      const fSide = new THREE.Mesh(new THREE.BoxGeometry(sideCurtainW, 9.2, 0.4), wallMat);
+      fSide.position.set(side * (hall.screenWidthMeters / 2 + sideCurtainW / 2), 4.6, screenZ - 0.25);
+      scene.add(fSide);
+    });
 
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
     leftWall.position.set(-hallWidth / 2, 4.6, hallDepth / 2 - 5);
@@ -448,7 +528,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       });
     }
 
-    // Tiered stadium rows + side aisle stairs with warm step LEDs
     seatMeshesRef.current.clear();
     seatWorldPosRef.current.clear();
 
@@ -469,12 +548,10 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       tierMesh.receiveShadow = true;
       scene.add(tierMesh);
 
-      // Continuous front-edge step LED strip across the row
       const strip = new THREE.Mesh(new THREE.BoxGeometry(rowSpan, 0.012, 0.02), ledMat);
       strip.position.set(0, tierY + 0.01, tierZ - hall.rowSpacingMeters / 2 + 0.02);
       scene.add(strip);
 
-      // Side aisle step lights on left & right staircases
       [-1, 1].forEach((side) => {
         const sideLed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.014, 0.03), ledMat);
         sideLed.position.set(
@@ -492,7 +569,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     frontRail.position.set(0, 0.75, 0.65);
     scene.add(frontRail);
 
-    // Sculpted chairs with tactile fabric/leather bump maps
     const cushionGeo = new RoundedBoxGeometry(isVipHall ? 0.64 : 0.54, 0.14, isVipHall ? 0.56 : 0.48, 4, 0.05);
     const backGeo = new RoundedBoxGeometry(isVipHall ? 0.58 : 0.48, 0.64, 0.13, 4, 0.05);
     const bolsterGeo = new RoundedBoxGeometry(0.085, 0.58, 0.16, 4, 0.035);
@@ -520,13 +596,11 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       const tierY = r * hall.tierRiseMeters;
       const seatZ = 1.4 + r * hall.rowSpacingMeters;
 
-      // Continuous centered row (best seats dead-center facing screen!)
       const totalWidth = (rowCount - 1) * seatSpacingX;
       const seatX = (seat.number - 1) * seatSpacingX - totalWidth / 2;
 
       const seatGroup = new THREE.Group();
       seatGroup.position.set(seatX, tierY, seatZ);
-      // Slight ergonomic toe-in toward screen center for edge seats
       seatGroup.rotation.y = Math.atan2(-seatX, seatZ - screenZ) * 0.28;
 
       const isVipSeat = isVipHall || seat.category === 'vip';
@@ -694,18 +768,18 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     window.addEventListener('pointerup', handlePointerUp);
 
     const handleResize = () => {
-      if (!container) return;
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+      if (!webglContainer) return;
+      const w = webglContainer.clientWidth;
+      const h = webglContainer.clientHeight;
       if (w === 0 || h === 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      composer.setSize(w, h);
+      cssRenderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
     const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(container);
+    resizeObserver.observe(webglContainer);
 
     let animId = 0;
     let time = 0;
@@ -724,7 +798,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         lightingRef.current.sconces.color.set(lightsOffRef.current ? '#2e2214' : '#e8b976');
       }
 
-      if (ctx) {
+      if (!playingTrailerRef.current && ctx) {
         ctx.fillStyle = '#070608';
         ctx.fillRect(0, 0, 1024, 512);
 
@@ -804,7 +878,10 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         controls.target.z = THREE.MathUtils.clamp(controls.target.z, screenZ, backWallZ - 2.0);
       }
 
-      composer.render();
+      if (playingTrailerRef.current) {
+        cssRenderer.render(cssScene, camera);
+      }
+      renderer.render(scene, camera);
     };
     animate();
 
@@ -816,7 +893,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
-      composer.dispose();
       pmrem.dispose();
       roomEnv.dispose();
       renderer.dispose();
@@ -909,52 +985,22 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
   return (
     <div className="relative bg-[#050407] border border-[#2E282F] rounded-lg overflow-hidden">
-      <div
-        ref={mountRef}
-        style={{ touchAction: 'none' }}
-        className="w-full h-[390px] sm:h-[470px] lg:h-[540px] cursor-grab active:cursor-grabbing"
-      />
+      <div className="relative w-full h-[390px] sm:h-[470px] lg:h-[540px]">
+        {/* CSS3D Video Layer (underneath WebGL, visible through screen cutout) */}
+        <div
+          ref={cssMountRef}
+          className="absolute inset-0 pointer-events-none"
+          style={{ zIndex: 1 }}
+        />
+        {/* WebGL Auditorium Layer (with alpha cutout at cinema screen) */}
+        <div
+          ref={webglMountRef}
+          style={{ touchAction: 'none', zIndex: 2 }}
+          className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        />
+      </div>
 
-      {/* In-Hall Cinema Screen Trailer Overlay */}
-      {playingTrailer && (
-        <div className="absolute inset-x-4 top-12 bottom-16 z-20 bg-black/95 border border-[#C5A16A]/50 rounded-md overflow-hidden shadow-[0_0_50px_rgba(197,161,106,0.25)] flex flex-col">
-          <div className="flex items-center justify-between px-3 py-1.5 bg-[#111013] border-b border-[#2E282F]">
-            <span className="text-[11px] uppercase tracking-wider text-[#C5A16A] truncate">
-              {movieTitle} · Cinema Screen
-            </span>
-            <button
-              type="button"
-              onClick={() => setPlayingTrailer(false)}
-              className="p-1 text-[#89848A] hover:text-[#F5F0EB]"
-              aria-label="Close trailer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="flex-1 bg-black">
-            {movieTrailerMp4Url ? (
-              <video
-                src={movieTrailerMp4Url}
-                poster={movieBackdropUrl}
-                controls
-                autoPlay
-                playsInline
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <iframe
-                className="w-full h-full"
-                src={`https://www.youtube.com/embed/${movieTrailerYoutubeId || 'gNtfTK9uoAo'}?autoplay=1`}
-                title={movieTitle}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+      <div className="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
         <div className="inline-flex items-center gap-2 bg-[#111013]/80 backdrop-blur-md border border-[#2E282F] rounded-full px-3 py-1 text-[11px] text-[#F5F0EB] pointer-events-auto truncate">
           <Eye className="w-3.5 h-3.5 text-[#C5A16A] shrink-0" />
           {activeMetrics ? (
@@ -981,7 +1027,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         )}
       </div>
 
-      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-col gap-2 pointer-events-none">
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 z-10 flex flex-col gap-2 pointer-events-none">
         {selectedSeats.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
             {selectedSeats.map((s) => (
@@ -1043,7 +1089,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
                   : 'bg-[#191619] border-[#2E282F] text-[#C5A16A] hover:border-[#C5A16A]'
               }`}
             >
-              <Play className="w-3.5 h-3.5 fill-current" />
+              {playingTrailer ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
               <span className="hidden sm:inline">{playingTrailer ? t('btn_stop') : t('btn_trailer_short')}</span>
             </button>
 
