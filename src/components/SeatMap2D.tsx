@@ -55,8 +55,8 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
   );
 
   // Natural grid width at comfortable 28px seat size:
-  // seats * 28 + (seats - 2) * 4 + aisle(16) + rowLabels(36) + padding(16)
-  const naturalWidth = maxRowSeats * 28 + (maxRowSeats - 2) * 4 + 16 + 44;
+  // seats * 28 + (seats - 1) * 4 + rowLabels(36) + sideAisles(16) + padding(16)
+  const naturalWidth = maxRowSeats * 28 + (maxRowSeats - 1) * 4 + 68;
   const fitScale = Math.min(1, Math.max(0.45, (containerWidth - 8) / naturalWidth));
   const activeScale = zoomed ? Math.max(1.08, fitScale * 1.55) : fitScale;
   const rowHeightPx = 32;

@@ -184,7 +184,6 @@ export function generateSeatsForHall(hall: CinemaHall): SeatConfig[] {
   for (let r = 0; r < hall.rows; r++) {
     const rowLetter = ROW_LETTERS[r] || `R${r + 1}`;
     const count = hall.rowSeatCounts?.[r] ?? hall.seatsPerRow;
-    const half = Math.floor(count / 2);
     const isVipRow = r >= hall.rows - vipFromBack;
 
     for (let s = 1; s <= count; s++) {
@@ -198,9 +197,9 @@ export function generateSeatsForHall(hall: CinemaHall): SeatConfig[] {
         row: rowLetter,
         rowIndex: r,
         number: s,
-        colIndex: s > half ? s + 1 : s,
+        colIndex: s,
         category,
-        isAisleAfter: s === half,
+        isAisleAfter: false,
       });
     }
   }
