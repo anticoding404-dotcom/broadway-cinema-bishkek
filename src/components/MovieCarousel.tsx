@@ -38,7 +38,7 @@ export const MovieCarousel: React.FC<MovieCarouselProps> = ({ title, movies, vie
                 to={viewAllLink}
                 className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-[#C5A16A] hover:text-[#F5F0EB] mr-2 transition-colors whitespace-nowrap shrink-0"
               >
-                View All <ArrowRight className="w-3.5 h-3.5" />
+                {t('btn_view_all')} <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}
             <button

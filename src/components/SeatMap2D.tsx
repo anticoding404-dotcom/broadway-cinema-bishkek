@@ -80,11 +80,11 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
           >
             {zoomed ? (
               <>
-                <Maximize2 className="w-3 h-3" /> Fit All
+                <Maximize2 className="w-3 h-3" /> {t('btn_fit_all')}
               </>
             ) : (
               <>
-                <ZoomIn className="w-3 h-3" /> Zoom In
+                <ZoomIn className="w-3 h-3" /> {t('btn_zoom_in')}
               </>
             )}
           </button>

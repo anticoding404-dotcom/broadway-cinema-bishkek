@@ -965,7 +965,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
               </span>
             </span>
           ) : (
-            <span className="text-[#89848A] truncate">Tap any seat to inspect view</span>
+            <span className="text-[#89848A] truncate">{t('tap_seat_hint')}</span>
           )}
         </div>
 
@@ -1010,7 +1010,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium border border-[#C5A16A]/35 transition-colors"
               >
                 <Eye className="w-3.5 h-3.5 text-[#C5A16A]" />
-                <span>{viewMode === 'seat' ? 'Center View' : t('btn_view_from_seat')}</span>
+                <span>{viewMode === 'seat' ? t('btn_center_view') : t('btn_view_from_seat')}</span>
               </button>
             )}
             <button
@@ -1044,7 +1044,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
               }`}
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline">{playingTrailer ? 'Stop' : 'Trailer'}</span>
+              <span className="hidden sm:inline">{playingTrailer ? t('btn_stop') : t('btn_trailer_short')}</span>
             </button>
 
             <button
@@ -1057,7 +1057,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
               }`}
             >
               {lightsOff ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{lightsOff ? 'Lights On' : 'Dim Lights'}</span>
+              <span>{lightsOff ? t('btn_lights_on') : t('btn_dim_lights')}</span>
             </button>
           </div>
         </div>

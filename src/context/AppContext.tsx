@@ -62,7 +62,7 @@ interface AppContextType {
   setSearchOpen: (open: boolean) => void;
 }
 
-const STORAGE_KEY = 'broadway_cinema_bishkek_demo_v4';
+const STORAGE_KEY = 'broadway_cinema_bishkek_demo_v5';
 
 const defaultUsers: UserProfile[] = [
   {
@@ -90,7 +90,7 @@ const defaultUsers: UserProfile[] = [
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<Language>('EN');
+  const [language, setLanguage] = useState<Language>('RU');
   const [movies, setMovies] = useState<Movie[]>(initialMovies);
   const [halls, setHalls] = useState<CinemaHall[]>(initialHalls);
   const [sessions, setSessions] = useState<Session[]>(initialSessions);

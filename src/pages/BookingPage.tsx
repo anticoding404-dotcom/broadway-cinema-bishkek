@@ -167,7 +167,7 @@ export const BookingPage: React.FC = () => {
       <div className="bg-[#191619] border border-[#2E282F] rounded-lg p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
           <label className="block text-[11px] uppercase tracking-wider text-[#89848A] mb-1.5">
-            1. Movie
+            {t('step_movie')}
           </label>
           <select
             value={selectedMovieId}
@@ -184,7 +184,7 @@ export const BookingPage: React.FC = () => {
 
         <div>
           <label className="block text-[11px] uppercase tracking-wider text-[#89848A] mb-1.5">
-            2. Date
+            {t('step_date')}
           </label>
           <select
             value={selectedDate}
@@ -201,7 +201,7 @@ export const BookingPage: React.FC = () => {
 
         <div>
           <label className="block text-[11px] uppercase tracking-wider text-[#89848A] mb-1.5">
-            3. Session & Hall
+            {t('step_session')}
           </label>
           <select
             value={activeSession?.id || ''}
@@ -234,7 +234,7 @@ export const BookingPage: React.FC = () => {
           }`}
         >
           <MapIcon className="w-4 h-4" />
-          2D Seat Map
+          {t('tab_2d')}
         </button>
         <button
           type="button"
@@ -244,7 +244,7 @@ export const BookingPage: React.FC = () => {
           }`}
         >
           <Eye className="w-4 h-4 text-[#C5A16A]" />
-          3D Seat Preview
+          {t('tab_3d')}
         </button>
       </div>
 

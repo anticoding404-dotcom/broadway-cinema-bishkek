@@ -240,7 +240,7 @@ export const HomePage: React.FC = () => {
         <div className="bg-[#191619]/95 backdrop-blur-md border border-[#641E32]/70 rounded-lg p-3.5 sm:p-4 shadow-2xl grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-4">
             <label className="block text-[10px] uppercase tracking-wider text-[#C5A16A] mb-1">
-              Quick Ticket · Movie
+              {t('quick_movie')}
             </label>
             <select
               value={quickMovieId}
@@ -257,7 +257,7 @@ export const HomePage: React.FC = () => {
 
           <div className="md:col-span-5">
             <label className="block text-[10px] uppercase tracking-wider text-[#C5A16A] mb-1">
-              Session & Hall (Asia Mall)
+              {t('quick_session')}
             </label>
             <select
               value={quickSessionId}
@@ -301,11 +301,11 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             {(
               [
-                { id: 'all', label: 'All Films' },
-                { id: 'kyrgyz', label: '🇰🇬 Kyrgyz Cinema' },
-                { id: 'action', label: 'Action & Thriller' },
-                { id: 'family', label: 'Family & Kids' },
-                { id: 'drama', label: 'Drama' },
+                { id: 'all', label: t('mood_all') },
+                { id: 'kyrgyz', label: t('mood_kyrgyz') },
+                { id: 'action', label: t('mood_action') },
+                { id: 'family', label: t('mood_family') },
+                { id: 'drama', label: t('mood_drama') },
               ] as { id: MoodKey; label: string }[]
             ).map((chip) => (
               <button
@@ -336,7 +336,7 @@ export const HomePage: React.FC = () => {
           <div className="lg:col-span-6 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#C5A16A]">
               <Sparkles className="w-4 h-4" />
-              <span>Broadway 3D Sightline Engine</span>
+              <span>{t('section_3d_engine')}</span>
             </div>
             <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#F5F0EB]">
               {t('section_3d_feature')}
@@ -368,31 +368,31 @@ export const HomePage: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-[10px] uppercase tracking-widest text-[#C5A16A]">
-                  Selected Zone Preview
+                  {t('zone_preview_label')}
                 </span>
                 <h3 className="font-editorial text-2xl text-[#F5F0EB]">{activeZone.label}</h3>
               </div>
               <span className="px-3 py-1 rounded bg-[#641E32]/40 border border-[#C5A16A]/40 text-xs font-semibold text-[#C5A16A] whitespace-nowrap shrink-0">
-                Score {activeZone.score}
+                {t('zone_score')} {activeZone.score}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div className="bg-[#191619] border border-[#2E282F] rounded p-3">
                 <span className="text-[#89848A] flex items-center gap-1">
-                  <Armchair className="w-3.5 h-3.5 text-[#C5A16A]" /> Seat
+                  <Armchair className="w-3.5 h-3.5 text-[#C5A16A]" /> {t('zone_seat')}
                 </span>
                 <p className="text-sm font-semibold text-[#F5F0EB] mt-1">{activeZone.row}</p>
               </div>
               <div className="bg-[#191619] border border-[#2E282F] rounded p-3">
                 <span className="text-[#89848A] flex items-center gap-1">
-                  <Ruler className="w-3.5 h-3.5 text-[#C5A16A]" /> Distance
+                  <Ruler className="w-3.5 h-3.5 text-[#C5A16A]" /> {t('zone_distance')}
                 </span>
                 <p className="text-sm font-semibold text-[#F5F0EB] mt-1">{activeZone.distance}</p>
               </div>
               <div className="bg-[#191619] border border-[#2E282F] rounded p-3">
                 <span className="text-[#89848A] flex items-center gap-1">
-                  <Compass className="w-3.5 h-3.5 text-[#C5A16A]" /> Angle
+                  <Compass className="w-3.5 h-3.5 text-[#C5A16A]" /> {t('zone_angle')}
                 </span>
                 <p className="text-sm font-semibold text-[#F5F0EB] mt-1 truncate">{activeZone.angle}</p>
               </div>
@@ -416,7 +416,7 @@ export const HomePage: React.FC = () => {
         <div className="mb-6">
           <div className="w-8 h-[2px] bg-[#C5A16A] mb-2" />
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#F5F0EB]">
-            Top 3 in Bishkek This Week
+            {t('section_top3')}
           </h2>
         </div>
 
@@ -444,13 +444,13 @@ export const HomePage: React.FC = () => {
                     to={`/movie/${movie.id}`}
                     className="text-xs px-3 py-1.5 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB]"
                   >
-                    Tickets
+                    {t('btn_watch_tickets_short')}
                   </Link>
                   <button
                     onClick={() => setTrailerMovie(movie)}
                     className="text-xs px-2.5 py-1.5 rounded bg-[#111013] border border-[#2E282F] text-[#C5A16A]"
                   >
-                    Trailer
+                    {t('btn_trailer_short')}
                   </button>
                 </div>
               </div>
@@ -469,14 +469,14 @@ export const HomePage: React.FC = () => {
             <div className="w-8 h-[2px] bg-[#C5A16A] mb-2" />
             <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#F5F0EB] flex items-center gap-2.5">
               <Popcorn className="w-6 h-6 text-[#C5A16A]" />
-              Broadway Concession & Combos
+              {t('section_concession')}
             </h2>
           </div>
           <Link
             to="/food"
             className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-[#C5A16A] hover:text-[#F5F0EB] whitespace-nowrap"
           >
-            Full Menu <ArrowRight className="w-3.5 h-3.5" />
+            {t('btn_full_menu')} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -536,7 +536,7 @@ export const HomePage: React.FC = () => {
             to="/cinemas"
             className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-[#C5A16A] hover:text-[#F5F0EB] whitespace-nowrap"
           >
-            All Halls <ArrowRight className="w-3.5 h-3.5" />
+            {t('btn_all_halls')} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 

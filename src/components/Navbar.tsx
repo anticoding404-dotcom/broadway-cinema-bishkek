@@ -223,7 +223,7 @@ export const Navbar: React.FC = () => {
         {[
           { to: '/', icon: Home, label: t('nav_home') },
           { to: '/movies', icon: Film, label: t('nav_movies') },
-          { to: '/booking', icon: Ticket, label: '3D Seats', highlight: true },
+          { to: '/booking', icon: Ticket, label: t('nav_3d_seats'), highlight: true },
           { to: '/cinemas', icon: Building2, label: t('nav_cinemas') },
           { to: '/account', icon: User, label: t('my_account') },
         ].map((item) => {
