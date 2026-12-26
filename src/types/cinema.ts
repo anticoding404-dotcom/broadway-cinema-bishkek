@@ -50,6 +50,8 @@ export interface CinemaHall {
   capacity: number;
   rows: number;
   seatsPerRow: number;
+  rowSeatCounts?: number[]; // Optional per-row seat counts for realistic auditorium tapering
+  vipRowsFromBack?: number;
   screenWidthMeters: number;
   screenHeightMeters: number;
   rowSpacingMeters: number;

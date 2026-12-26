@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Eye, RotateCcw, Map as MapIcon, Compass, Ruler, AlertTriangle } from 'lucide-react';
+import { Eye, RotateCcw, Map as MapIcon, Compass, Ruler, AlertTriangle, Move } from 'lucide-react';
 import { CinemaHall, SeatConfig } from '../types/cinema';
 import { generateSeatsForHall } from '../data/hallsData';
 import { useApp } from '../context/AppContext';
@@ -9,6 +9,7 @@ import { useApp } from '../context/AppContext';
 interface Cinema3DViewProps {
   hall: CinemaHall;
   movieTitle: string;
+  movieBackdropUrl?: string;
   occupiedSeats: string[];
   selectedSeats: SeatConfig[];
   focusedSeatId: string | null;
@@ -26,6 +27,7 @@ interface SeatWorldPos {
 export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   hall,
   movieTitle,
+  movieBackdropUrl,
   occupiedSeats,
   selectedSeats,
   focusedSeatId,
@@ -37,16 +39,27 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const mountRef = useRef<HTMLDivElement>(null);
   const [webglSupported, setWebglSupported] = useState(true);
   const [viewMode, setViewMode] = useState<'overview' | 'seat'>('overview');
+  const viewModeRef = useRef<'overview' | 'seat'>('overview');
 
   const seats = useMemo(() => generateSeatsForHall(hall), [hall]);
   const occupiedSet = useMemo(() => new Set(occupiedSeats), [occupiedSeats]);
   const selectedIds = useMemo(() => new Set(selectedSeats.map((s) => s.id)), [selectedSeats]);
 
-  // Refs for mutable Three.js state without re-creating scene
   const seatMeshesRef = useRef<Map<string, { cushion: THREE.Mesh; back: THREE.Mesh; marker: THREE.Mesh }>>(new Map());
   const seatWorldPosRef = useRef<Map<string, SeatWorldPos>>(new Map());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+
+  // Head-rotation state for seated eye-level mode
+  const headLookRef = useRef({
+    baseYaw: 0,
+    basePitch: 0,
+    yawOffset: 0,
+    pitchOffset: 0,
+    targetYawOffset: 0,
+    targetPitchOffset: 0,
+  });
+
   const tweenRef = useRef<{
     active: boolean;
     startPos: THREE.Vector3;
@@ -54,6 +67,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     startTarget: THREE.Vector3;
     endTarget: THREE.Vector3;
     progress: number;
+    targetMode: 'overview' | 'seat';
   } | null>(null);
 
   const onToggleSeatRef = useRef(onToggleSeat);
@@ -61,48 +75,83 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const occupiedSetRef = useRef(occupiedSet);
   occupiedSetRef.current = occupiedSet;
 
-  // Screen center coordinates
   const screenZ = -4.2;
-  const screenCenterY = hall.screenHeightMeters * 0.5 + 1.1;
+  const screenCenterY = hall.screenHeightMeters * 0.5 + 1.25;
 
-  const animateCameraTo = useCallback((endPos: THREE.Vector3, endTarget: THREE.Vector3) => {
-    if (!cameraRef.current || !controlsRef.current) return;
-    tweenRef.current = {
-      active: true,
-      startPos: cameraRef.current.position.clone(),
-      endPos: endPos.clone(),
-      startTarget: controlsRef.current.target.clone(),
-      endTarget: endTarget.clone(),
-      progress: 0,
-    };
-  }, []);
+  const animateCameraTo = useCallback(
+    (endPos: THREE.Vector3, endTarget: THREE.Vector3, targetMode: 'overview' | 'seat') => {
+      if (!cameraRef.current || !controlsRef.current) return;
+      const currentLookTarget =
+        viewModeRef.current === 'seat'
+          ? cameraRef.current.position
+              .clone()
+              .add(new THREE.Vector3(0, 0, -1).applyQuaternion(cameraRef.current.quaternion).multiplyScalar(6))
+          : controlsRef.current.target.clone();
+
+      tweenRef.current = {
+        active: true,
+        startPos: cameraRef.current.position.clone(),
+        endPos: endPos.clone(),
+        startTarget: currentLookTarget,
+        endTarget: endTarget.clone(),
+        progress: 0,
+        targetMode,
+      };
+    },
+    []
+  );
 
   const handleViewFromSeat = useCallback(
     (seatId?: string) => {
-      const targetId = seatId || focusedSeatId || selectedSeats[0]?.id || seats[Math.floor(seats.length / 2)]?.id;
+      const targetId =
+        seatId || focusedSeatId || selectedSeats[0]?.id || seats[Math.floor(seats.length / 2)]?.id;
       if (!targetId) return;
       const info = seatWorldPosRef.current.get(targetId);
       if (!info) return;
+
       onFocusSeat(targetId);
+      viewModeRef.current = 'seat';
       setViewMode('seat');
-      animateCameraTo(info.eyePosition, new THREE.Vector3(0, screenCenterY, screenZ));
+
+      if (controlsRef.current) {
+        controlsRef.current.enabled = false;
+      }
+
+      // Compute natural forward direction from eyePosition to screen center
+      const screenTarget = new THREE.Vector3(0, screenCenterY, screenZ);
+      const dir = screenTarget.clone().sub(info.eyePosition).normalize();
+      const baseYaw = Math.atan2(-dir.x, -dir.z);
+      const basePitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
+
+      headLookRef.current = {
+        baseYaw,
+        basePitch,
+        yawOffset: 0,
+        pitchOffset: 0,
+        targetYawOffset: 0,
+        targetPitchOffset: 0,
+      };
+
+      animateCameraTo(info.eyePosition, screenTarget, 'seat');
     },
     [focusedSeatId, selectedSeats, seats, onFocusSeat, animateCameraTo, screenCenterY, screenZ]
   );
 
   const handleResetCamera = useCallback(() => {
+    viewModeRef.current = 'overview';
     setViewMode('overview');
-    const overviewPos = new THREE.Vector3(0, 5.2, hall.rows * hall.rowSpacingMeters + 1.8);
-    const overviewTarget = new THREE.Vector3(0, 2.0, -2.0);
-    animateCameraTo(overviewPos, overviewTarget);
+    if (controlsRef.current) {
+      controlsRef.current.enabled = true;
+    }
+    const overviewPos = new THREE.Vector3(0, 5.2, hall.rows * hall.rowSpacingMeters + 1.4);
+    const overviewTarget = new THREE.Vector3(0, 2.2, -2.0);
+    animateCameraTo(overviewPos, overviewTarget, 'overview');
   }, [hall.rows, hall.rowSpacingMeters, animateCameraTo]);
 
-  // Build Three.js scene
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    // WebGL check
     const testCanvas = document.createElement('canvas');
     const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
     if (!gl) {
@@ -114,11 +163,11 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const height = container.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0c0a0d');
-    scene.fog = new THREE.FogExp2('#0c0a0d', 0.025);
+    scene.background = new THREE.Color('#09080b');
+    scene.fog = new THREE.FogExp2('#09080b', 0.02);
 
-    const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 100);
-    const initialCamPos = new THREE.Vector3(0, 5.2, hall.rows * hall.rowSpacingMeters + 1.8);
+    const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 90);
+    const initialCamPos = new THREE.Vector3(0, 5.2, hall.rows * hall.rowSpacingMeters + 1.4);
     camera.position.copy(initialCamPos);
     cameraRef.current = camera;
 
@@ -128,58 +177,80 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.12;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI * 0.52;
-    controls.minDistance = 1.5;
-    controls.maxDistance = 28;
-    controls.target.set(0, 2.0, -2.0);
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minPolarAngle = 0.25;
+    controls.minDistance = 2.5;
+    controls.maxDistance = 19;
+    controls.target.set(0, 2.2, -2.0);
     controlsRef.current = controls;
 
-    // Lighting
-    const ambient = new THREE.AmbientLight('#f5f0eb', 0.55);
+    // Auditorium dimensions
+    const maxRowSeats = hall.rowSeatCounts
+      ? Math.max(...hall.rowSeatCounts)
+      : hall.seatsPerRow;
+    const hallWidth = Math.max(15, maxRowSeats * 0.78 + 4.5);
+    const hallDepth = hall.rows * hall.rowSpacingMeters + 12;
+    const backWallZ = hallDepth - 5;
+
+    // Atmospheric cinema lighting
+    const ambient = new THREE.AmbientLight('#f5f0eb', 0.45);
     scene.add(ambient);
 
-    const screenGlow = new THREE.PointLight('#d8c4a8', 2.4, 24, 1.5);
-    screenGlow.position.set(0, screenCenterY, screenZ + 1.5);
-    scene.add(screenGlow);
+    // Dynamic screen bounce light illuminating the auditorium
+    const screenBounce = new THREE.PointLight('#e6d5c3', 3.2, 28, 1.4);
+    screenBounce.position.set(0, screenCenterY, screenZ + 2.2);
+    scene.add(screenBounce);
 
-    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.65);
-    ceilingLight.position.set(0, 10, 4);
+    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.55);
+    ceilingLight.position.set(0, 9.5, 4);
     ceilingLight.castShadow = true;
     scene.add(ceilingLight);
 
-    // Auditorium dimensions
-    const hallWidth = Math.max(14, hall.seatsPerRow * 0.85 + 4);
-    const hallDepth = hall.rows * hall.rowSpacingMeters + 11;
-
     // Main stage floor
-    const stageMat = new THREE.MeshStandardMaterial({ color: '#141115', roughness: 0.9 });
-    const stageFloor = new THREE.Mesh(new THREE.PlaneGeometry(hallWidth, 8), stageMat);
+    const stageFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(hallWidth, 9),
+      new THREE.MeshStandardMaterial({ color: '#110e12', roughness: 0.85 })
+    );
     stageFloor.rotation.x = -Math.PI / 2;
-    stageFloor.position.set(0, 0, -2);
+    stageFloor.position.set(0, 0, -1.5);
     stageFloor.receiveShadow = true;
     scene.add(stageFloor);
 
-    // Curved Cinema Screen with animated CanvasTexture
+    // Load movie backdrop image for realistic cinema screen projection
     const projCanvas = document.createElement('canvas');
-    projCanvas.width = 512;
-    projCanvas.height = 256;
+    projCanvas.width = 1024;
+    projCanvas.height = 512;
     const ctx = projCanvas.getContext('2d');
     const screenTex = new THREE.CanvasTexture(projCanvas);
+    screenTex.colorSpace = THREE.SRGBColorSpace;
 
-    const screenGeo = new THREE.PlaneGeometry(hall.screenWidthMeters, hall.screenHeightMeters, 24, 1);
-    // Curve the plane slightly toward the audience
+    let backdropImg: HTMLImageElement | null = null;
+    let backdropLoaded = false;
+    if (movieBackdropUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        backdropImg = img;
+        backdropLoaded = true;
+      };
+      img.src = movieBackdropUrl;
+    }
+
+    // Floating Silver Screen (curved)
+    const screenGeo = new THREE.PlaneGeometry(hall.screenWidthMeters, hall.screenHeightMeters, 32, 1);
     const posAttr = screenGeo.attributes.position;
     for (let i = 0; i < posAttr.count; i++) {
       const x = posAttr.getX(i);
       const normX = x / (hall.screenWidthMeters / 2);
-      posAttr.setZ(i, normX * normX * 0.55);
+      posAttr.setZ(i, normX * normX * 0.65);
     }
     screenGeo.computeVertexNormals();
 
@@ -188,42 +259,81 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     screenMesh.position.set(0, screenCenterY, screenZ);
     scene.add(screenMesh);
 
-    // Screen frame
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#09080a', roughness: 0.8 });
-    const frameMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(hall.screenWidthMeters + 0.5, hall.screenHeightMeters + 0.5, 0.15),
-      frameMat
+    // Subtle dark velvet masking frame & bias glow behind screen
+    const backingMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(hall.screenWidthMeters + 0.35, hall.screenHeightMeters + 0.35, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#070608', roughness: 0.9 })
     );
-    frameMesh.position.set(0, screenCenterY, screenZ - 0.15);
-    scene.add(frameMesh);
+    backingMesh.position.set(0, screenCenterY, screenZ - 0.12);
+    scene.add(backingMesh);
 
-    // Side Walls with acoustic panels & warm sconces
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#1b151a', roughness: 0.85 });
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, hallDepth), wallMat);
-    leftWall.position.set(-hallWidth / 2, 4.5, hallDepth / 2 - 5);
+    // Velvet stage curtains on left & right of screen
+    const curtainMat = new THREE.MeshStandardMaterial({ color: '#2b0b15', roughness: 0.9 });
+    [-1, 1].forEach((side) => {
+      const curtain = new THREE.Mesh(
+        new THREE.BoxGeometry((hallWidth - hall.screenWidthMeters) / 2, 9, 0.4),
+        curtainMat
+      );
+      curtain.position.set(
+        side * (hall.screenWidthMeters / 2 + (hallWidth - hall.screenWidthMeters) / 4 + 0.1),
+        4.5,
+        screenZ - 0.1
+      );
+      scene.add(curtain);
+    });
+
+    // Subtle projector beam cone from rear projection booth to screen
+    const beamLength = backWallZ - screenZ - 1.0;
+    const beamGeo = new THREE.ConeGeometry(hall.screenWidthMeters * 0.42, beamLength, 24, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: '#f5e8d8',
+      transparent: true,
+      opacity: 0.032,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+    beamMesh.rotation.x = Math.PI / 2;
+    beamMesh.position.set(0, screenCenterY + 1.2, (backWallZ + screenZ) / 2);
+    scene.add(beamMesh);
+
+    // Acoustic side walls, back wall & ceiling
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#171217', roughness: 0.88 });
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
+    leftWall.position.set(-hallWidth / 2, 4.6, hallDepth / 2 - 5);
     scene.add(leftWall);
 
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9, hallDepth), wallMat);
-    rightWall.position.set(hallWidth / 2, 4.5, hallDepth / 2 - 5);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
+    rightWall.position.set(hallWidth / 2, 4.6, hallDepth / 2 - 5);
     scene.add(rightWall);
 
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(hallWidth, 9, 0.4), wallMat);
-    backWall.position.set(0, 4.5, hallDepth - 5);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(hallWidth, 9.2, 0.4), wallMat);
+    backWall.position.set(0, 4.6, backWallZ);
     scene.add(backWall);
+
+    // Projection booth window on back wall
+    const boothWindow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.4, 0.6),
+      new THREE.MeshBasicMaterial({ color: '#fff3e0' })
+    );
+    boothWindow.position.set(0, 6.2, backWallZ - 0.22);
+    boothWindow.rotation.y = Math.PI;
+    scene.add(boothWindow);
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(hallWidth, hallDepth),
-      new THREE.MeshStandardMaterial({ color: '#0e0c0f', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: '#0c0a0d', roughness: 0.95 })
     );
     ceiling.rotation.x = Math.PI / 2;
-    ceiling.position.set(0, 8.8, hallDepth / 2 - 5);
+    ceiling.position.set(0, 9.0, hallDepth / 2 - 5);
     scene.add(ceiling);
 
-    // Architectural wall sconces
+    // Warm architectural wall sconces
     const sconceMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
-    for (let z = 0; z < hallDepth - 6; z += 3.2) {
+    for (let z = -1; z < backWallZ - 1; z += 3.0) {
       [-hallWidth / 2 + 0.25, hallWidth / 2 - 0.25].forEach((x) => {
-        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.18), sconceMat);
+        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, 0.16), sconceMat);
         sconce.position.set(x, 3.6, z);
         scene.add(sconce);
       });
@@ -233,17 +343,16 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     seatMeshesRef.current.clear();
     seatWorldPosRef.current.clear();
 
-    const tierMat = new THREE.MeshStandardMaterial({ color: '#1e171c', roughness: 0.92 });
+    const tierMat = new THREE.MeshStandardMaterial({ color: '#1b151a', roughness: 0.92 });
     const ledMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
-    const armMat = new THREE.MeshStandardMaterial({ color: '#181418', roughness: 0.6 });
+    const armMat = new THREE.MeshStandardMaterial({ color: '#141115', roughness: 0.6 });
 
-    const seatSpacingX = 0.72;
-    const aisleGap = 1.05;
-    const halfSeats = Math.floor(hall.seatsPerRow / 2);
+    const seatSpacingX = 0.70;
+    const aisleGap = 1.0;
 
     for (let r = 0; r < hall.rows; r++) {
       const tierY = r * hall.tierRiseMeters;
-      const tierZ = 1.5 + r * hall.rowSpacingMeters;
+      const tierZ = 1.4 + r * hall.rowSpacingMeters;
 
       const tierMesh = new THREE.Mesh(
         new THREE.BoxGeometry(hallWidth - 0.4, tierY + 0.2, hall.rowSpacingMeters),
@@ -253,8 +362,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       tierMesh.receiveShadow = true;
       scene.add(tierMesh);
 
-      // Subtle aisle step LED strip
-      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.025, 0.06), ledMat);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.025, 0.06), ledMat);
       ledStrip.position.set(0, tierY + 0.02, tierZ - hall.rowSpacingMeters / 2 + 0.06);
       scene.add(ledStrip);
     }
@@ -263,11 +371,13 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
     seats.forEach((seat) => {
       const r = seat.rowIndex;
-      const tierY = r * hall.tierRiseMeters;
-      const seatZ = 1.5 + r * hall.rowSpacingMeters;
+      const rowCount = hall.rowSeatCounts?.[r] ?? hall.seatsPerRow;
+      const halfSeats = Math.floor(rowCount / 2);
 
-      // Center seats symmetrically around 0 with center aisle
-      const totalWidth = (hall.seatsPerRow - 1) * seatSpacingX + aisleGap;
+      const tierY = r * hall.tierRiseMeters;
+      const seatZ = 1.4 + r * hall.rowSpacingMeters;
+
+      const totalWidth = (rowCount - 1) * seatSpacingX + aisleGap;
       let xOffset = (seat.number - 1) * seatSpacingX;
       if (seat.number > halfSeats) xOffset += aisleGap;
       const seatX = xOffset - totalWidth / 2;
@@ -275,39 +385,32 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       const seatGroup = new THREE.Group();
       seatGroup.position.set(seatX, tierY, seatZ);
 
-      const cushionMat = new THREE.MeshStandardMaterial({
-        color: '#2e1b22',
-        roughness: 0.75,
-      });
-      const backMat = new THREE.MeshStandardMaterial({
-        color: '#2e1b22',
-        roughness: 0.75,
-      });
+      const cushionMat = new THREE.MeshStandardMaterial({ color: '#2e1b22', roughness: 0.75 });
+      const backMat = new THREE.MeshStandardMaterial({ color: '#2e1b22', roughness: 0.75 });
 
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.5), cushionMat);
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.14, 0.48), cushionMat);
       cushion.position.set(0, 0.42, 0);
       cushion.castShadow = true;
       cushion.userData = { seat };
       seatGroup.add(cushion);
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.12), backMat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.68, 0.12), backMat);
       back.position.set(0, 0.74, 0.21);
       back.rotation.x = 0.08;
       back.castShadow = true;
       back.userData = { seat };
       seatGroup.add(back);
 
-      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.46), armMat);
-      leftArm.position.set(-0.27, 0.54, 0.02);
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.44), armMat);
+      leftArm.position.set(-0.26, 0.54, 0.02);
       seatGroup.add(leftArm);
 
-      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.46), armMat);
-      rightArm.position.set(0.27, 0.54, 0.02);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.44), armMat);
+      rightArm.position.set(0.26, 0.54, 0.02);
       seatGroup.add(rightArm);
 
-      // Gold VIP trim or selection halo above headrest
       const marker = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, 0.05, 0.08),
+        new THREE.BoxGeometry(0.44, 0.05, 0.08),
         new THREE.MeshBasicMaterial({ color: '#C5A16A' })
       );
       marker.position.set(0, 1.12, 0.24);
@@ -325,18 +428,35 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       });
     });
 
-    // Raycasting for clicking seats in 3D
+    // Pointer interaction: Seated head-turn + 3D seat tap
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    let isDragging = false;
     let pointerDownPos = { x: 0, y: 0 };
+    let lastPointerPos = { x: 0, y: 0 };
 
     const handlePointerDown = (e: PointerEvent) => {
+      isDragging = true;
       pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!isDragging || viewModeRef.current !== 'seat' || tweenRef.current?.active) return;
+      const dx = e.clientX - lastPointerPos.x;
+      const dy = e.clientY - lastPointerPos.y;
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+
+      const sensitivity = 0.0045;
+      const hl = headLookRef.current;
+      hl.targetYawOffset = THREE.MathUtils.clamp(hl.targetYawOffset + dx * sensitivity, -1.25, 1.25);
+      hl.targetPitchOffset = THREE.MathUtils.clamp(hl.targetPitchOffset + dy * sensitivity, -0.45, 0.55);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
+      isDragging = false;
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (dist > 6) return; // Dragged camera, not a click
+      if (dist > 7) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -353,9 +473,9 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     };
 
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
-    renderer.domElement.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
 
-    // Resize handler (handles window resize AND hidden -> visible tab transitions)
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth;
@@ -369,55 +489,93 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    // Animation loop
     let animId = 0;
     let time = 0;
     const animate = () => {
       animId = requestAnimationFrame(animate);
       time += 0.016;
 
-      // Update animated cinema screen projection
+      // Render realistic cinema screen frame
       if (ctx) {
-        const grad = ctx.createLinearGradient(0, 0, 512, 256);
-        const shift = Math.sin(time * 0.6) * 0.15;
-        grad.addColorStop(0, '#180c12');
-        grad.addColorStop(0.5 + shift, '#641E32');
-        grad.addColorStop(1, '#1a151c');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#070608';
+        ctx.fillRect(0, 0, 1024, 512);
 
-        // Subtle horizon glow
-        const rad = ctx.createRadialGradient(256, 128, 10, 256, 128, 220);
-        rad.addColorStop(0, 'rgba(197, 161, 106, 0.35)');
-        rad.addColorStop(1, 'rgba(17, 16, 19, 0)');
-        ctx.fillStyle = rad;
-        ctx.fillRect(0, 0, 512, 256);
+        if (backdropLoaded && backdropImg) {
+          // Draw movie still in 2.39:1 cinematic aspect with subtle Ken Burns drift
+          const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
+          const dw = 1024 * zoom;
+          const dh = 430 * zoom;
+          ctx.drawImage(backdropImg, (1024 - dw) / 2, 41 + (430 - dh) / 2, dw, dh);
 
-        ctx.fillStyle = 'rgba(245, 240, 235, 0.9)';
+          // Cinema dark vignette & projection warmth
+          const vig = ctx.createRadialGradient(512, 256, 120, 512, 256, 560);
+          vig.addColorStop(0, 'rgba(0,0,0,0.05)');
+          vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 41, 1024, 430);
+        } else {
+          const grad = ctx.createLinearGradient(0, 41, 1024, 471);
+          grad.addColorStop(0, '#1a0c12');
+          grad.addColorStop(0.5, '#4e1828');
+          grad.addColorStop(1, '#121015');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 41, 1024, 430);
+        }
+
+        // Letterbox cinema bars
+        ctx.fillStyle = '#040305';
+        ctx.fillRect(0, 0, 1024, 41);
+        ctx.fillRect(0, 471, 1024, 41);
+
+        // Subtle movie title watermark in bottom-left of frame
+        ctx.fillStyle = 'rgba(245, 240, 235, 0.85)';
         ctx.font = '600 22px Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillText(movieTitle.toUpperCase(), 256, 124);
+        ctx.fillText(movieTitle.toUpperCase(), 512, 442);
 
-        ctx.fillStyle = 'rgba(197, 161, 106, 0.85)';
-        ctx.font = '500 11px sans-serif';
-        ctx.fillText(`BROADWAY CINEMA · ${hall.name.toUpperCase()}`, 256, 150);
-
+        // Subtle projector light flicker
+        const flicker = 3.0 + Math.sin(time * 7.0) * 0.15;
+        screenBounce.intensity = flicker;
         screenTex.needsUpdate = true;
       }
 
-      // Smooth cubic camera tweening
+      // Camera transition tween
       if (tweenRef.current?.active) {
         const tw = tweenRef.current;
-        tw.progress = Math.min(1, tw.progress + 0.032);
+        tw.progress = Math.min(1, tw.progress + 0.038);
         const ease = 1 - Math.pow(1 - tw.progress, 3);
         camera.position.lerpVectors(tw.startPos, tw.endPos, ease);
-        controls.target.lerpVectors(tw.startTarget, tw.endTarget, ease);
+        const lookPt = new THREE.Vector3().lerpVectors(tw.startTarget, tw.endTarget, ease);
+        camera.lookAt(lookPt);
+        if (tw.targetMode === 'overview') {
+          controls.target.copy(lookPt);
+        }
         if (tw.progress >= 1) {
           tw.active = false;
         }
+      } else if (viewModeRef.current === 'seat') {
+        // Smooth head rotation in place (camera position stays fixed in the seat!)
+        const hl = headLookRef.current;
+        hl.yawOffset += (hl.targetYawOffset - hl.yawOffset) * 0.15;
+        hl.pitchOffset += (hl.targetPitchOffset - hl.pitchOffset) * 0.15;
+        const euler = new THREE.Euler(
+          hl.basePitch + hl.pitchOffset,
+          hl.baseYaw + hl.yawOffset,
+          0,
+          'YXZ'
+        );
+        camera.quaternion.setFromEuler(euler);
+      } else {
+        controls.update();
+        // Clamp overview camera strictly INSIDE the auditorium walls/ceiling/floor
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -hallWidth / 2 + 0.9, hallWidth / 2 - 0.9);
+        camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.4, 7.6);
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -0.5, backWallZ - 0.9);
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x, -hallWidth / 3, hallWidth / 3);
+        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.8, 5.5);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, screenZ, backWallZ - 2.0);
       }
 
-      controls.update();
       renderer.render(scene, camera);
     };
     animate();
@@ -427,13 +585,14 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       resizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
-      renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
       controls.dispose();
       renderer.dispose();
     };
-  }, [hall, movieTitle, seats, screenCenterY, screenZ]);
+  }, [hall, movieTitle, movieBackdropUrl, seats, screenCenterY, screenZ]);
 
-  // Synchronize seat colors whenever selection/occupied/focused changes
+  // Synchronize seat colors
   useEffect(() => {
     seatMeshesRef.current.forEach((meshes, seatId) => {
       const isOccupied = occupiedSet.has(seatId);
@@ -468,36 +627,33 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     });
   }, [occupiedSet, selectedIds, focusedSeatId]);
 
-  // Calculate viewing metrics for the active/focused seat
   const activeSeatId = focusedSeatId || selectedSeats[0]?.id || null;
   const activeMetrics = useMemo(() => {
     if (!activeSeatId) return null;
-    const info = seatWorldPosRef.current.get(activeSeatId);
     const seatObj = seats.find((s) => s.id === activeSeatId);
     if (!seatObj) return null;
 
     const r = seatObj.rowIndex;
-    const seatZ = 1.5 + r * hall.rowSpacingMeters;
+    const rowCount = hall.rowSeatCounts?.[r] ?? hall.seatsPerRow;
+    const halfSeats = Math.floor(rowCount / 2);
+    const seatZ = 1.4 + r * hall.rowSpacingMeters;
     const dz = seatZ - screenZ;
     const dy = screenCenterY - (r * hall.tierRiseMeters + 1.18);
     const distance = Math.sqrt(dz * dz + dy * dy);
-    const halfSeats = Math.floor(hall.seatsPerRow / 2);
-    const seatSpacingX = 0.72;
-    const aisleGap = 1.05;
-    const totalWidth = (hall.seatsPerRow - 1) * seatSpacingX + aisleGap;
+
+    const seatSpacingX = 0.70;
+    const aisleGap = 1.0;
+    const totalWidth = (rowCount - 1) * seatSpacingX + aisleGap;
     let xOff = (seatObj.number - 1) * seatSpacingX;
     if (seatObj.number > halfSeats) xOff += aisleGap;
     const seatX = xOff - totalWidth / 2;
 
     const horizAngle = Math.round(Math.abs((Math.atan2(seatX, dz) * 180) / Math.PI));
-    const vertAngle = Math.round((Math.atan2(dy, dz) * 180) / Math.PI);
 
     return {
       seat: seatObj,
       distanceMeters: distance.toFixed(1),
       horizAngle,
-      vertAngle,
-      hasWorldInfo: Boolean(info),
     };
   }, [activeSeatId, seats, hall, screenCenterY, screenZ]);
 
@@ -509,32 +665,30 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           3D Preview Unavailable (WebGL Disabled)
         </h3>
         <p className="text-sm text-[#89848A] max-w-md mx-auto">
-          Your browser or device does not currently support WebGL. You can continue using the interactive 2D seat map with full demo geometry metrics.
+          Your browser does not support WebGL. Continue using the interactive 2D seat map.
         </p>
-        {activeMetrics && (
-          <div className="inline-block bg-[#111013] border border-[#2E282F] rounded px-5 py-3 text-xs text-[#F5F0EB]">
-            Row {activeMetrics.seat.row} · Seat {activeMetrics.seat.number} · Est. Distance:{' '}
-            {activeMetrics.distanceMeters}m (Demo Geometry)
-          </div>
-        )}
       </div>
     );
   }
 
   return (
-    <div className="relative bg-[#0c0a0d] border border-[#2E282F] rounded-lg overflow-hidden">
-      {/* 3D Canvas */}
-      <div ref={mountRef} className="w-full h-[380px] sm:h-[460px] lg:h-[520px] cursor-grab active:cursor-grabbing" />
+    <div className="relative bg-[#09080b] border border-[#2E282F] rounded-lg overflow-hidden">
+      {/* 3D Canvas with touch-action: none so mobile swipes rotate smoothly */}
+      <div
+        ref={mountRef}
+        style={{ touchAction: 'none' }}
+        className="w-full h-[380px] sm:h-[460px] lg:h-[540px] cursor-grab active:cursor-grabbing"
+      />
 
-      {/* Top Left Info Overlay */}
+      {/* Top Overlay */}
       <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-        <div className="bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-3.5 py-2.5 pointer-events-auto max-w-xs">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-[#C5A16A]">
+        <div className="bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-3 py-2 pointer-events-auto max-w-[260px]">
+          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#C5A16A]">
             <Eye className="w-3.5 h-3.5" />
-            <span>{viewMode === 'seat' ? 'Seated Eye-Level View' : '3D Auditorium Overview'}</span>
+            <span>{viewMode === 'seat' ? 'Seated Head-Turn View' : '3D Auditorium Overview'}</span>
           </div>
           {activeMetrics ? (
-            <div className="mt-1.5 space-y-1 text-xs text-[#F5F0EB]">
+            <div className="mt-1 space-y-0.5 text-xs text-[#F5F0EB]">
               <p className="font-semibold">
                 Row {activeMetrics.seat.row} · Seat {activeMetrics.seat.number}{' '}
                 <span className="text-[#C5A16A] uppercase text-[10px]">
@@ -544,29 +698,28 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
               <div className="flex items-center gap-3 text-[11px] text-[#89848A]">
                 <span className="inline-flex items-center gap-1">
                   <Ruler className="w-3 h-3 text-[#C5A16A]" />
-                  {activeMetrics.distanceMeters}m to screen
+                  {activeMetrics.distanceMeters}m
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Compass className="w-3 h-3 text-[#C5A16A]" />
                   {activeMetrics.horizAngle}° offset
                 </span>
               </div>
-              <p className="text-[10px] text-[#89848A]/80">Demo auditorium geometry</p>
             </div>
           ) : (
-            <p className="text-xs text-[#89848A] mt-1">
-              Click any seat in 2D or 3D to inspect its view.
+            <p className="text-[11px] text-[#89848A] mt-1">
+              Tap a seat in 2D or 3D, then view from it.
             </p>
           )}
         </div>
 
         {/* Camera Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
           {activeMetrics && (
             <button
               type="button"
               onClick={() => handleViewFromSeat(activeMetrics.seat.id)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium border border-[#C5A16A]/40 shadow-lg transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium border border-[#C5A16A]/40 shadow-lg transition-colors"
             >
               <Eye className="w-3.5 h-3.5 text-[#C5A16A]" />
               {t('btn_view_from_seat')}
@@ -575,7 +728,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           <button
             type="button"
             onClick={handleResetCamera}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#191619]/90 hover:bg-[#221E23] text-[#F5F0EB] text-xs border border-[#2E282F] transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded bg-[#191619]/90 hover:bg-[#221E23] text-[#F5F0EB] text-xs border border-[#2E282F] transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 text-[#C5A16A]" />
             {t('btn_reset_camera')}
@@ -584,26 +737,33 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
             <button
               type="button"
               onClick={onReturnTo2D}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded bg-[#191619]/90 text-[#F5F0EB] text-xs border border-[#2E282F]"
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2 rounded bg-[#191619]/90 text-[#F5F0EB] text-xs border border-[#2E282F]"
             >
               <MapIcon className="w-3.5 h-3.5 text-[#C5A16A]" />
-              {t('btn_return_2d')}
+              2D
             </button>
           )}
         </div>
       </div>
 
-      {/* Bottom Selected Seats Quick Switcher */}
-      {selectedSeats.length > 0 && (
-        <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-3 py-2 pointer-events-auto">
-            <span className="text-[11px] text-[#89848A] mr-1">Compare Seats:</span>
+      {/* Bottom Helper & Seat Switcher */}
+      <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        {viewMode === 'seat' && (
+          <div className="inline-flex items-center gap-1.5 bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-2.5 py-1.5 text-[11px] text-[#89848A]">
+            <Move className="w-3.5 h-3.5 text-[#C5A16A]" />
+            <span>Drag / swipe to turn your head</span>
+          </div>
+        )}
+
+        {selectedSeats.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#111013]/85 backdrop-blur-md border border-[#2E282F] rounded px-2.5 py-1.5 pointer-events-auto ml-auto">
+            <span className="text-[11px] text-[#89848A] mr-1">Seats:</span>
             {selectedSeats.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => handleViewFromSeat(s.id)}
-                className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
                   activeSeatId === s.id
                     ? 'bg-[#641E32] text-[#F5F0EB] border border-[#C5A16A]'
                     : 'bg-[#191619] text-[#89848A] hover:text-[#F5F0EB] border border-[#2E282F]'
@@ -613,8 +773,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
               </button>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

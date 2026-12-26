@@ -266,6 +266,7 @@ export const BookingPage: React.FC = () => {
           <Cinema3DView
             hall={activeHall}
             movieTitle={activeMovie ? getMovieTitle(activeMovie) : 'Broadway Premiere'}
+            movieBackdropUrl={activeMovie?.backdropUrl}
             occupiedSeats={activeSession?.occupiedSeats || []}
             selectedSeats={selectedSeats}
             focusedSeatId={focusedSeatId}

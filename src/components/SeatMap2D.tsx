@@ -50,7 +50,7 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
       </div>
 
       {/* Seat Grid */}
-      <div className="overflow-x-auto pb-4">
+      <div className="overflow-x-auto pb-3">
         <div className="flex flex-col items-center gap-1.5">
           {rowsMap.map(([rowLetter, rowSeats]) => (
             <div key={rowLetter} className="flex items-center gap-1">
@@ -58,7 +58,7 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
                 {rowLetter}
               </span>
 
-              <div className="flex items-center gap-[3px]">
+              <div className="flex items-center gap-[2.5px]">
                 {rowSeats.map((seat) => {
                   const isOccupied = occupiedSet.has(seat.id);
                   const isSelected = selectedIds.has(seat.id);
@@ -85,8 +85,8 @@ export const SeatMap2D: React.FC<SeatMap2DProps> = ({
                         disabled={isOccupied}
                         onClick={() => onToggleSeat(seat)}
                         title={`Row ${seat.row}, Seat ${seat.number} (${seat.category.toUpperCase()}) — ${price} ${t('currency')}`}
-                        className={`relative w-5 h-5 xl:w-6 xl:h-6 rounded-t-md rounded-b-sm border text-[9px] font-semibold flex items-center justify-center transition-all duration-150 ${seatClasses} ${
-                          isFocused ? 'outline outline-2 outline-offset-2 outline-[#C5A16A]' : ''
+                        className={`relative w-[18px] h-[20px] sm:w-[21px] sm:h-[22px] rounded-t-sm rounded-b-[2px] border text-[8px] font-semibold flex items-center justify-center transition-all duration-150 ${seatClasses} ${
+                          isFocused ? 'outline outline-2 outline-offset-1 outline-[#C5A16A]' : ''
                         }`}
                       >
                         {seat.category === 'accessible' && !isOccupied ? (
