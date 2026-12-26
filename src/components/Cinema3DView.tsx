@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   Eye,
   RotateCcw,
@@ -32,6 +33,73 @@ interface SeatWorldPos {
   eyePosition: THREE.Vector3;
 }
 
+function createVelvetTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 2) {
+      for (let x = 0; x < 128; x += 2) {
+        const v = 225 + Math.floor(Math.random() * 30);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+function createCarpetTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#1b1116';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(197, 161, 106, 0.08)';
+    ctx.lineWidth = 2;
+    for (let i = -256; i < 512; i += 32) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 256, 256);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 10);
+  return tex;
+}
+
+function createRowBadgeTexture(letter: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#111013';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = '#C5A16A';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 56, 56);
+    ctx.fillStyle = '#C5A16A';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(letter, 32, 34);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   hall,
   movieTitle,
@@ -56,7 +124,17 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   const occupiedSet = useMemo(() => new Set(occupiedSeats), [occupiedSeats]);
   const selectedIds = useMemo(() => new Set(selectedSeats.map((s) => s.id)), [selectedSeats]);
 
-  const seatMeshesRef = useRef<Map<string, { cushion: THREE.Mesh; back: THREE.Mesh; marker: THREE.Mesh }>>(new Map());
+  const seatMeshesRef = useRef<
+    Map<
+      string,
+      {
+        cushion: THREE.Mesh;
+        back: THREE.Mesh;
+        headrest: THREE.Mesh;
+        marker: THREE.Mesh;
+      }
+    >
+  >(new Map());
   const seatWorldPosRef = useRef<Map<string, SeatWorldPos>>(new Map());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -185,8 +263,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const height = container.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#09080b');
-    scene.fog = new THREE.FogExp2('#09080b', 0.02);
+    scene.background = new THREE.Color('#08070a');
+    scene.fog = new THREE.FogExp2('#08070a', 0.018);
 
     const camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 90);
     const initialCamPos = new THREE.Vector3(0, 5.2, hall.rows * hall.rowSpacingMeters + 1.4);
@@ -199,7 +277,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -221,14 +299,14 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const hallDepth = hall.rows * hall.rowSpacingMeters + 12;
     const backWallZ = hallDepth - 5;
 
-    const ambient = new THREE.AmbientLight('#f5f0eb', 0.48);
+    const ambient = new THREE.AmbientLight('#f5f0eb', 0.52);
     scene.add(ambient);
 
-    const screenBounce = new THREE.PointLight('#e6d5c3', 3.4, 30, 1.35);
-    screenBounce.position.set(0, screenCenterY, screenZ + 2.2);
+    const screenBounce = new THREE.PointLight('#e8d5c0', 3.6, 32, 1.3);
+    screenBounce.position.set(0, screenCenterY, screenZ + 2.4);
     scene.add(screenBounce);
 
-    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.6);
+    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.65);
     ceilingLight.position.set(0, 9.5, 4);
     ceilingLight.castShadow = true;
     scene.add(ceilingLight);
@@ -236,15 +314,19 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const sconceMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
     lightingRef.current = { ambient, ceiling: ceilingLight, sconces: sconceMat };
 
+    const velvetTex = createVelvetTexture();
+    const carpetTex = createCarpetTexture();
+
     const stageFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(hallWidth, 9),
-      new THREE.MeshStandardMaterial({ color: '#110e12', roughness: 0.85 })
+      new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.92 })
     );
     stageFloor.rotation.x = -Math.PI / 2;
     stageFloor.position.set(0, 0, -1.5);
     stageFloor.receiveShadow = true;
     scene.add(stageFloor);
 
+    // Cinema Screen Canvas
     const projCanvas = document.createElement('canvas');
     projCanvas.width = 1024;
     projCanvas.height = 512;
@@ -279,12 +361,12 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
     const backingMesh = new THREE.Mesh(
       new THREE.BoxGeometry(hall.screenWidthMeters + 0.35, hall.screenHeightMeters + 0.35, 0.12),
-      new THREE.MeshStandardMaterial({ color: '#070608', roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: '#060507', roughness: 0.9 })
     );
     backingMesh.position.set(0, screenCenterY, screenZ - 0.12);
     scene.add(backingMesh);
 
-    const curtainMat = new THREE.MeshStandardMaterial({ color: '#2b0b15', roughness: 0.9 });
+    const curtainMat = new THREE.MeshStandardMaterial({ map: velvetTex, color: '#380e1a', roughness: 0.9 });
     [-1, 1].forEach((side) => {
       const curtain = new THREE.Mesh(
         new THREE.BoxGeometry((hallWidth - hall.screenWidthMeters) / 2, 9, 0.4),
@@ -298,23 +380,26 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       scene.add(curtain);
     });
 
-    const beamLength = backWallZ - screenZ - 1.0;
+    // Subtle ambient projection glow near rear booth (keeps center of screen crystal clear)
+    const beamLength = Math.max(2, (backWallZ - screenZ) * 0.45);
     const beamMesh = new THREE.Mesh(
-      new THREE.ConeGeometry(hall.screenWidthMeters * 0.42, beamLength, 24, 1, true),
+      new THREE.ConeGeometry(hall.screenWidthMeters * 0.25, beamLength, 24, 1, true),
       new THREE.MeshBasicMaterial({
         color: '#f5e8d8',
         transparent: true,
-        opacity: 0.035,
+        opacity: 0.018,
         side: THREE.DoubleSide,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       })
     );
     beamMesh.rotation.x = Math.PI / 2;
-    beamMesh.position.set(0, screenCenterY + 1.2, (backWallZ + screenZ) / 2);
+    beamMesh.position.set(0, 6.2, backWallZ - beamLength / 2 - 0.3);
     scene.add(beamMesh);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: '#171217', roughness: 0.88 });
+    // Acoustic Side Walls with vertical acoustic ribs
+    const wallMat = new THREE.MeshStandardMaterial({ color: '#161116', roughness: 0.88 });
+    const ribMat = new THREE.MeshStandardMaterial({ color: '#211820', roughness: 0.85 });
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
     leftWall.position.set(-hallWidth / 2, 4.6, hallDepth / 2 - 5);
     scene.add(leftWall);
@@ -322,6 +407,14 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.2, hallDepth), wallMat);
     rightWall.position.set(hallWidth / 2, 4.6, hallDepth / 2 - 5);
     scene.add(rightWall);
+
+    for (let z = -2; z < backWallZ; z += 1.4) {
+      [-hallWidth / 2 + 0.22, hallWidth / 2 - 0.22].forEach((x) => {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 8.6, 0.24), ribMat);
+        rib.position.set(x, 4.4, z);
+        scene.add(rib);
+      });
+    }
 
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(hallWidth, 9.2, 0.4), wallMat);
     backWall.position.set(0, 4.6, backWallZ);
@@ -335,31 +428,37 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     boothWindow.rotation.y = Math.PI;
     scene.add(boothWindow);
 
+    // EXIT signs near rear corners
+    const exitMat = new THREE.MeshBasicMaterial({ color: '#39b86c' });
+    [-hallWidth / 2 + 0.28, hallWidth / 2 - 0.28].forEach((x) => {
+      const exitSign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.52), exitMat);
+      exitSign.position.set(x, 2.7, backWallZ - 1.5);
+      scene.add(exitSign);
+    });
+
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(hallWidth, hallDepth),
-      new THREE.MeshStandardMaterial({ color: '#0c0a0d', roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: '#0b090c', roughness: 0.95 })
     );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.set(0, 9.0, hallDepth / 2 - 5);
     scene.add(ceiling);
 
     for (let z = -1; z < backWallZ - 1; z += 3.0) {
-      [-hallWidth / 2 + 0.25, hallWidth / 2 - 0.25].forEach((x) => {
-        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.7, 0.16), sconceMat);
+      [-hallWidth / 2 + 0.28, hallWidth / 2 - 0.28].forEach((x) => {
+        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.16), sconceMat);
         sconce.position.set(x, 3.6, z);
         scene.add(sconce);
       });
     }
 
+    // Tiered rows with carpet + glowing row number badges
     seatMeshesRef.current.clear();
     seatWorldPosRef.current.clear();
 
-    const tierMat = new THREE.MeshStandardMaterial({ color: '#1b151a', roughness: 0.92 });
+    const tierMat = new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.92 });
     const ledMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
-    const armMat = new THREE.MeshStandardMaterial({ color: '#141115', roughness: 0.6 });
-
-    const seatSpacingX = 0.70;
-    const aisleGap = 1.0;
+    const ROW_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
 
     for (let r = 0; r < hall.rows; r++) {
       const tierY = r * hall.tierRiseMeters;
@@ -373,11 +472,38 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       tierMesh.receiveShadow = true;
       scene.add(tierMesh);
 
-      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.025, 0.06), ledMat);
-      ledStrip.position.set(0, tierY + 0.02, tierZ - hall.rowSpacingMeters / 2 + 0.06);
+      const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.024, 0.05), ledMat);
+      ledStrip.position.set(0, tierY + 0.02, tierZ - hall.rowSpacingMeters / 2 + 0.05);
       scene.add(ledStrip);
+
+      // Row badge on aisle floor edge
+      const rowTex = createRowBadgeTexture(ROW_LETTERS[r] || `${r + 1}`);
+      const rowBadge = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.22, 0.22),
+        new THREE.MeshBasicMaterial({ map: rowTex })
+      );
+      rowBadge.rotation.x = -Math.PI / 2;
+      rowBadge.position.set(0, tierY + 0.022, tierZ);
+      scene.add(rowBadge);
     }
 
+    // Shared ergonomic RoundedBox geometries for realistic theater armchairs
+    const cushionGeo = new RoundedBoxGeometry(0.49, 0.13, 0.47, 4, 0.045);
+    const backGeo = new RoundedBoxGeometry(0.48, 0.62, 0.13, 4, 0.045);
+    const headrestGeo = new RoundedBoxGeometry(0.38, 0.18, 0.11, 4, 0.04);
+    const armGeo = new RoundedBoxGeometry(0.068, 0.065, 0.42, 3, 0.025);
+    const armSupportGeo = new THREE.BoxGeometry(0.048, 0.24, 0.06);
+    const cupGeo = new THREE.CylinderGeometry(0.036, 0.032, 0.045, 12);
+    const pedestalGeo = new THREE.CylinderGeometry(0.04, 0.065, 0.36, 10);
+    const markerGeo = new RoundedBoxGeometry(0.36, 0.035, 0.07, 2, 0.012);
+
+    const armMat = new THREE.MeshStandardMaterial({ color: '#141115', roughness: 0.45, metalness: 0.15 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: '#222026', roughness: 0.35, metalness: 0.7 });
+    const cupMat = new THREE.MeshStandardMaterial({ color: '#0b0a0d', roughness: 0.4 });
+    const markerMat = new THREE.MeshBasicMaterial({ color: '#C5A16A' });
+
+    const seatSpacingX = 0.70;
+    const aisleGap = 1.0;
     const clickableMeshes: THREE.Mesh[] = [];
 
     seats.forEach((seat) => {
@@ -396,41 +522,74 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       const seatGroup = new THREE.Group();
       seatGroup.position.set(seatX, tierY, seatZ);
 
-      const cushionMat = new THREE.MeshStandardMaterial({ color: '#2e1b22', roughness: 0.75 });
-      const backMat = new THREE.MeshStandardMaterial({ color: '#2e1b22', roughness: 0.75 });
+      const cushionMat = new THREE.MeshStandardMaterial({
+        map: velvetTex,
+        color: '#341923',
+        roughness: 0.78,
+      });
+      const backMat = new THREE.MeshStandardMaterial({
+        map: velvetTex,
+        color: '#341923',
+        roughness: 0.78,
+      });
+      const headrestMat = new THREE.MeshStandardMaterial({
+        map: velvetTex,
+        color: '#3d1e29',
+        roughness: 0.72,
+      });
 
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.14, 0.48), cushionMat);
-      cushion.position.set(0, 0.42, 0);
+      // Central pedestal leg
+      const pedestal = new THREE.Mesh(pedestalGeo, metalMat);
+      pedestal.position.set(0, 0.18, 0.04);
+      seatGroup.add(pedestal);
+
+      // Ergonomic seat cushion (slightly angled back)
+      const cushion = new THREE.Mesh(cushionGeo, cushionMat);
+      cushion.position.set(0, 0.40, 0);
+      cushion.rotation.x = -0.06;
       cushion.castShadow = true;
       cushion.userData = { seat };
       seatGroup.add(cushion);
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.68, 0.12), backMat);
-      back.position.set(0, 0.74, 0.21);
-      back.rotation.x = 0.08;
+      // Contoured backrest
+      const back = new THREE.Mesh(backGeo, backMat);
+      back.position.set(0, 0.71, 0.21);
+      back.rotation.x = 0.14;
       back.castShadow = true;
       back.userData = { seat };
       seatGroup.add(back);
 
-      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.44), armMat);
-      leftArm.position.set(-0.26, 0.54, 0.02);
-      seatGroup.add(leftArm);
+      // Plush headrest
+      const headrest = new THREE.Mesh(headrestGeo, headrestMat);
+      headrest.position.set(0, 1.03, 0.24);
+      headrest.rotation.x = 0.08;
+      headrest.userData = { seat };
+      seatGroup.add(headrest);
 
-      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.44), armMat);
-      rightArm.position.set(0.26, 0.54, 0.02);
-      seatGroup.add(rightArm);
+      // Armrests + supports + cupholder
+      [-1, 1].forEach((side) => {
+        const arm = new THREE.Mesh(armGeo, armMat);
+        arm.position.set(side * 0.265, 0.57, 0.02);
+        seatGroup.add(arm);
 
-      const marker = new THREE.Mesh(
-        new THREE.BoxGeometry(0.44, 0.05, 0.08),
-        new THREE.MeshBasicMaterial({ color: '#C5A16A' })
-      );
-      marker.position.set(0, 1.12, 0.24);
+        const support = new THREE.Mesh(armSupportGeo, metalMat);
+        support.position.set(side * 0.265, 0.45, 0.06);
+        seatGroup.add(support);
+      });
+
+      const cup = new THREE.Mesh(cupGeo, cupMat);
+      cup.position.set(0.265, 0.59, -0.14);
+      seatGroup.add(cup);
+
+      // Gold VIP / selection crest above headrest
+      const marker = new THREE.Mesh(markerGeo, markerMat);
+      marker.position.set(0, 1.13, 0.24);
       marker.visible = seat.category === 'vip';
       seatGroup.add(marker);
 
       scene.add(seatGroup);
-      clickableMeshes.push(cushion, back);
-      seatMeshesRef.current.set(seat.id, { cushion, back, marker });
+      clickableMeshes.push(cushion, back, headrest);
+      seatMeshesRef.current.set(seat.id, { cushion, back, headrest, marker });
 
       seatWorldPosRef.current.set(seat.id, {
         seat,
@@ -505,10 +664,9 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       animId = requestAnimationFrame(animate);
       time += 0.016;
 
-      // Smoothly transition theater lighting (Pre-Show vs Movie Mode)
       if (lightingRef.current) {
-        const targetAmb = lightsOffRef.current ? 0.12 : 0.48;
-        const targetCeil = lightsOffRef.current ? 0.08 : 0.6;
+        const targetAmb = lightsOffRef.current ? 0.14 : 0.52;
+        const targetCeil = lightsOffRef.current ? 0.08 : 0.65;
         lightingRef.current.ambient.intensity += (targetAmb - lightingRef.current.ambient.intensity) * 0.08;
         lightingRef.current.ceiling.intensity += (targetCeil - lightingRef.current.ceiling.intensity) * 0.08;
         lightingRef.current.sconces.color.set(lightsOffRef.current ? '#3b2c1a' : '#C5A16A');
@@ -547,7 +705,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         ctx.textAlign = 'center';
         ctx.fillText(movieTitle.toUpperCase(), 512, 442);
 
-        screenBounce.intensity = 3.2 + Math.sin(time * 7.0) * 0.15;
+        screenBounce.intensity = 3.4 + Math.sin(time * 7.0) * 0.15;
         screenTex.needsUpdate = true;
       }
 
@@ -610,25 +768,30 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
       const cushionMat = meshes.cushion.material as THREE.MeshStandardMaterial;
       const backMat = meshes.back.material as THREE.MeshStandardMaterial;
+      const headMat = meshes.headrest.material as THREE.MeshStandardMaterial;
 
       if (isOccupied) {
-        cushionMat.color.set('#28262b');
-        backMat.color.set('#28262b');
+        cushionMat.color.set('#262429');
+        backMat.color.set('#262429');
+        headMat.color.set('#262429');
         cushionMat.emissive.set('#000000');
         meshes.marker.visible = false;
       } else if (isSelected) {
-        cushionMat.color.set('#8B2240');
-        backMat.color.set('#8B2240');
+        cushionMat.color.set('#9E2247');
+        backMat.color.set('#9E2247');
+        headMat.color.set('#B52B54');
         cushionMat.emissive.set('#3D101F');
         meshes.marker.visible = true;
       } else if (seat?.category === 'vip') {
-        cushionMat.color.set('#3d2c20');
-        backMat.color.set('#3d2c20');
+        cushionMat.color.set('#473222');
+        backMat.color.set('#473222');
+        headMat.color.set('#593f2b');
         cushionMat.emissive.set('#000000');
         meshes.marker.visible = true;
       } else {
-        cushionMat.color.set('#2e1b22');
-        backMat.color.set('#2e1b22');
+        cushionMat.color.set('#341923');
+        backMat.color.set('#341923');
+        headMat.color.set('#3d1e29');
         cushionMat.emissive.set('#000000');
         meshes.marker.visible = isFocused;
       }
@@ -685,15 +848,13 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   }
 
   return (
-    <div className="relative bg-[#09080b] border border-[#2E282F] rounded-lg overflow-hidden">
-      {/* 3D Canvas */}
+    <div className="relative bg-[#08070a] border border-[#2E282F] rounded-lg overflow-hidden">
       <div
         ref={mountRef}
         style={{ touchAction: 'none' }}
         className="w-full h-[390px] sm:h-[470px] lg:h-[540px] cursor-grab active:cursor-grabbing"
       />
 
-      {/* Minimal Top Status Pill (never blocks the cinema screen) */}
       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
         <div className="inline-flex items-center gap-2 bg-[#111013]/80 backdrop-blur-md border border-[#2E282F] rounded-full px-3 py-1 text-[11px] text-[#F5F0EB] pointer-events-auto truncate">
           <Eye className="w-3.5 h-3.5 text-[#C5A16A] shrink-0" />
@@ -721,7 +882,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         )}
       </div>
 
-      {/* Bottom Compact Control Dock */}
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-col gap-2 pointer-events-none">
         {selectedSeats.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
@@ -774,8 +934,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
                 : 'bg-[#191619] border-[#2E282F] text-[#89848A] hover:text-[#F5F0EB]'
             }`}
           >
-            {lightsOff ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-            <span>{lightsOff ? 'Movie Dark' : 'Hall Lights'}</span>
+            {lightsOff ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{lightsOff ? 'Lights On' : 'Dim Lights'}</span>
           </button>
         </div>
       </div>
