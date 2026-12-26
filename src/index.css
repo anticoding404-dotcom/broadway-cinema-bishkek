@@ -143,7 +143,9 @@ html.theme-light .bg-\[\#641E32\] .text-\[\#C5A16A\] {
 html.theme-light .hero-dark-zone,
 html.theme-light .hero-dark-zone h1,
 html.theme-light .hero-dark-zone p,
-html.theme-light .hero-dark-zone span {
+html.theme-light .hero-dark-zone span,
+html.theme-light .hero-dark-zone button,
+html.theme-light .hero-dark-zone a {
   color: #F5F0EB !important;
 }
 
