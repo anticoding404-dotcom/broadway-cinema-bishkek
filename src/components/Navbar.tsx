@@ -57,14 +57,14 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
             {navLinks.map((link) => {
               const active = location.pathname === link.to;
               return (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`text-sm tracking-wide transition-colors relative py-1 ${
+                  className={`text-sm tracking-wide transition-colors relative py-1 whitespace-nowrap ${
                     active ? 'text-[#F5F0EB] font-medium' : 'text-[#89848A] hover:text-[#F5F0EB]'
                   }`}
                 >
@@ -144,7 +144,7 @@ export const Navbar: React.FC = () => {
             {/* Buy Tickets CTA */}
             <Link
               to="/booking"
-              className="hidden sm:inline-flex items-center gap-2 bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs sm:text-sm font-medium px-4 py-2.5 rounded transition-all shadow-lg shadow-[#641E32]/25 border border-[#C5A16A]/20"
+              className="hidden sm:inline-flex items-center gap-2 bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs sm:text-sm font-medium px-4 py-2.5 rounded transition-all shadow-lg shadow-[#641E32]/25 border border-[#C5A16A]/20 whitespace-nowrap shrink-0"
             >
               <Ticket className="w-4 h-4 text-[#C5A16A]" />
               {t('btn_buy_tickets')}

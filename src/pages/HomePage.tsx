@@ -30,7 +30,7 @@ const SEAT_ZONES = [
     row: 'B-9',
     distance: '6.8m',
     score: '82 / 100',
-    angle: '42° Wide Field',
+    angle: '42° Wide',
     note: 'Maximum screen immersion for action & sci-fi blockbusters.',
   },
   {
@@ -39,7 +39,7 @@ const SEAT_ZONES = [
     row: 'F-9',
     distance: '11.4m',
     score: '98 / 100',
-    angle: '34° SMPTE Ideal',
+    angle: '34° Ideal',
     note: 'Balanced eye-level sightline & Dolby Atmos acoustic center.',
   },
   {
@@ -48,7 +48,7 @@ const SEAT_ZONES = [
     row: 'K-7',
     distance: '15.8m',
     score: '95 / 100',
-    angle: '27° Panoramic',
+    angle: '27° Wide',
     note: 'Elevated back-row velvet seating with wide panoramic view.',
   },
 ];
@@ -372,7 +372,7 @@ export const HomePage: React.FC = () => {
                 </span>
                 <h3 className="font-editorial text-2xl text-[#F5F0EB]">{activeZone.label}</h3>
               </div>
-              <span className="px-3 py-1 rounded bg-[#641E32]/40 border border-[#C5A16A]/40 text-xs font-semibold text-[#C5A16A]">
+              <span className="px-3 py-1 rounded bg-[#641E32]/40 border border-[#C5A16A]/40 text-xs font-semibold text-[#C5A16A] whitespace-nowrap shrink-0">
                 Score {activeZone.score}
               </span>
             </div>
