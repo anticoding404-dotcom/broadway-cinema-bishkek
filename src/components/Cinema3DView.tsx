@@ -361,7 +361,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
 
     let backdropImg: HTMLImageElement | null = null;
     let backdropLoaded = false;
-    if (movieBackdropUrl) {
+    // Only load CORS-enabled image origins (e.g. TMDB) into WebGL canvas to avoid CORS console errors
+    if (movieBackdropUrl && movieBackdropUrl.includes('image.tmdb.org')) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -370,10 +371,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       };
       img.src = movieBackdropUrl;
     }
-
-    let videoEl: HTMLVideoElement | null = null;
-    let videoTex: THREE.VideoTexture | null = null;
-    let videoReady = false;
 
     const screenGeo = new THREE.PlaneGeometry(hall.screenWidthMeters, hall.screenHeightMeters, 32, 1);
     const posAttr = screenGeo.attributes.position;
@@ -388,26 +385,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const screenMesh = new THREE.Mesh(screenGeo, screenMat);
     screenMesh.position.set(0, screenCenterY, screenZ);
     scene.add(screenMesh);
-
-    if (movieTrailerMp4Url) {
-      videoEl = document.createElement('video');
-      videoEl.src = movieTrailerMp4Url;
-      videoEl.crossOrigin = 'anonymous';
-      videoEl.muted = true;
-      videoEl.loop = true;
-      videoEl.playsInline = true;
-      videoEl.autoplay = true;
-      videoEl.preload = 'auto';
-      videoEl.oncanplay = () => {
-        if (!videoEl) return;
-        videoEl.play().catch(() => {});
-        videoTex = new THREE.VideoTexture(videoEl);
-        videoTex.colorSpace = THREE.SRGBColorSpace;
-        screenMat.map = videoTex;
-        screenMat.needsUpdate = true;
-        videoReady = true;
-      };
-    }
 
     const backingMesh = new THREE.Mesh(
       new THREE.BoxGeometry(hall.screenWidthMeters + 0.35, hall.screenHeightMeters + 0.35, 0.14),
@@ -743,7 +720,7 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         lightingRef.current.sconces.color.set(lightsOffRef.current ? '#3b2c1a' : '#ffcf87');
       }
 
-      if (!videoReady && ctx) {
+      if (ctx) {
         ctx.fillStyle = '#070608';
         ctx.fillRect(0, 0, 1024, 512);
 
@@ -753,11 +730,26 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
           const dh = 430 * zoom;
           ctx.drawImage(backdropImg, (1024 - dw) / 2, 41 + (430 - dh) / 2, dw, dh);
         } else {
+          // Animated atmospheric cinema projection when backdrop origin lacks CORS
           const grad = ctx.createLinearGradient(0, 41, 1024, 471);
-          grad.addColorStop(0, '#1a0c12');
-          grad.addColorStop(0.5, '#4e1828');
-          grad.addColorStop(1, '#121015');
+          const pulse = Math.sin(time * 0.4) * 0.08;
+          grad.addColorStop(0, '#14090f');
+          grad.addColorStop(0.5 + pulse, '#5c1a2e');
+          grad.addColorStop(1, '#121018');
           ctx.fillStyle = grad;
+          ctx.fillRect(0, 41, 1024, 430);
+
+          const spot = ctx.createRadialGradient(
+            512 + Math.sin(time * 0.5) * 90,
+            245,
+            20,
+            512,
+            256,
+            420
+          );
+          spot.addColorStop(0, 'rgba(197, 161, 106, 0.42)');
+          spot.addColorStop(1, 'rgba(17, 16, 19, 0)');
+          ctx.fillStyle = spot;
           ctx.fillRect(0, 41, 1024, 430);
         }
 
@@ -765,10 +757,10 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
         ctx.fillRect(0, 0, 1024, 41);
         ctx.fillRect(0, 471, 1024, 41);
 
-        ctx.fillStyle = 'rgba(245, 240, 235, 0.88)';
-        ctx.font = '600 24px Georgia, serif';
+        ctx.fillStyle = 'rgba(245, 240, 235, 0.9)';
+        ctx.font = '600 26px Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.fillText(movieTitle.toUpperCase(), 512, 444);
+        ctx.fillText(movieTitle.toUpperCase(), 512, 442);
 
         fallbackTex.needsUpdate = true;
       }
@@ -820,10 +812,6 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
-      if (videoEl) {
-        videoEl.pause();
-        videoEl.src = '';
-      }
       controls.dispose();
       composer.dispose();
       pmrem.dispose();
