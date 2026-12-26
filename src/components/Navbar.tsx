@@ -114,7 +114,7 @@ export const Navbar: React.FC = () => {
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
               title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-              className="p-2 text-[#89848A] hover:text-[#F5F0EB] hover:bg-[#191619] rounded transition-colors"
+              className="p-2 text-[#89848A] hover:text-[#F5F0EB] hover:bg-[#641E32]/15 rounded transition-colors"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4 text-[#C5A16A]" /> : <Moon className="w-4 h-4 text-[#641E32]" />}
             </button>
@@ -123,7 +123,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setSearchOpen(true)}
               aria-label="Search"
-              className="p-2 text-[#89848A] hover:text-[#F5F0EB] hover:bg-[#191619] rounded transition-colors"
+              className="p-2 text-[#89848A] hover:text-[#F5F0EB] hover:bg-[#641E32]/15 rounded transition-colors"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -166,7 +166,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle menu"
-              className="lg:hidden p-2 text-[#F5F0EB] hover:bg-[#191619] rounded"
+              className="lg:hidden p-2 text-[#F5F0EB] hover:bg-[#641E32]/15 rounded"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>

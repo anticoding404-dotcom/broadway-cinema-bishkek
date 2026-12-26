@@ -963,12 +963,12 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
   }
 
   return (
-    <div className="relative bg-[#050407] border border-[#2E282F] rounded-lg overflow-hidden">
-      <div className="relative w-full h-[390px] sm:h-[470px] lg:h-[540px]">
-        {/* CSS3D Video Layer (underneath WebGL, visible through screen cutout) */}
+    <div className="relative z-0 isolate bg-[#050407] border border-[#2E282F] rounded-lg overflow-hidden cinema-3d-dark">
+      <div className="relative w-full h-[390px] sm:h-[470px] lg:h-[540px] overflow-hidden">
+        {/* CSS3D Video Layer (clipped strictly inside 3D viewport) */}
         <div
           ref={cssMountRef}
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none overflow-hidden"
           style={{ zIndex: 1 }}
         />
         {/* WebGL Auditorium Layer (with alpha cutout at cinema screen) */}

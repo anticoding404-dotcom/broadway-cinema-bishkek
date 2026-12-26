@@ -108,7 +108,7 @@ export const TicketPage: React.FC = () => {
         {/* Top Burgundy Header */}
         <div className="bg-gradient-to-r from-[#3D101F] via-[#641E32] to-[#3D101F] px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 border-b border-[#C5A16A]/30">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-sm bg-[#111013] border border-[#C5A16A]/60 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-sm bg-[#111013] border border-[#C5A16A]/60 flex items-center justify-center shrink-0 ticket-logo-box">
               <span className="font-editorial text-lg sm:text-xl font-bold text-[#F5F0EB]">B</span>
             </div>
             <div className="min-w-0">

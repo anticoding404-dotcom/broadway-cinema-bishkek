@@ -42,7 +42,7 @@ export const MovieCard: React.FC<MovieCardProps> = ({ movie, compact }) => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#111013] via-transparent to-black/30 opacity-80" />
 
         {/* Top badges */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between hero-dark-zone">
           <span className="px-2 py-0.5 text-[11px] font-semibold bg-[#111013]/85 backdrop-blur-sm border border-[#2E282F] text-[#F5F0EB] rounded">
             {movie.ageRating}
           </span>

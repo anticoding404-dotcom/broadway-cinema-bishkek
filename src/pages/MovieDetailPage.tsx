@@ -118,7 +118,7 @@ export const MovieDetailPage: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#111013] via-[#111013]/80 to-[#111013]/40" />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-12">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-12 hero-dark-zone">
           <button
             onClick={() => navigate(-1)}
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-[#C5A16A] hover:text-[#F5F0EB] mb-6"

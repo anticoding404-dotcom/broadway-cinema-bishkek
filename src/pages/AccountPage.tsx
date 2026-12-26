@@ -278,38 +278,38 @@ export const AccountPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[#2E282F] pb-3 overflow-x-auto no-scrollbar">
+      <div className="flex gap-1.5 sm:gap-2 border-b border-[#2E282F] pb-3 overflow-x-auto no-scrollbar">
         <button
           onClick={() => setActiveTab('tickets')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'tickets'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
-          <Ticket className="w-4 h-4" />
+          <Ticket className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           {copy.tickets} ({userBookings.length})
         </button>
         <button
           onClick={() => setActiveTab('saved')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'saved'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
-          <Bookmark className="w-4 h-4" />
+          <Bookmark className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           {copy.saved} ({savedMovies.length})
         </button>
         <button
           onClick={() => setActiveTab('settings')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded text-xs font-medium whitespace-nowrap shrink-0 ${
             activeTab === 'settings'
               ? 'bg-[#641E32] text-[#F5F0EB]'
               : 'text-[#89848A] hover:text-[#F5F0EB]'
           }`}
         >
-          <Settings className="w-4 h-4" />
+          <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           {copy.settings}
         </button>
       </div>

@@ -97,7 +97,7 @@ export const CinemasPage: React.FC = () => {
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#111013] via-[#111013]/75 to-black/40" />
-              <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4">
+              <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-4 hero-dark-zone">
                 <div>
                   <span className="text-xs uppercase tracking-widest text-[#C5A16A]">
                     {activeHall.tagline}

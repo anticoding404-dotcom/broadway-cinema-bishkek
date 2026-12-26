@@ -93,8 +93,20 @@ const defaultUsers: UserProfile[] = [
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [language, setLanguage] = useState<Language>('RU');
+  const readStored = () => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+  const initialStored = readStored();
+
+  const [theme, setTheme] = useState<'dark' | 'light'>(
+    initialStored?.theme === 'light' ? 'light' : 'dark'
+  );
+  const [language, setLanguage] = useState<Language>(initialStored?.language || 'RU');
   const [movies, setMovies] = useState<Movie[]>(initialMovies);
   const [halls, setHalls] = useState<CinemaHall[]>(initialHalls);
   const [sessions, setSessions] = useState<Session[]>(initialSessions);

@@ -267,7 +267,7 @@ export const BookingPage: React.FC = () => {
               className="lg:hidden w-full py-3 rounded-md bg-[#641E32] hover:bg-[#7E2740] text-[#F5F0EB] text-xs font-medium flex items-center justify-center gap-2 border border-[#C5A16A]/40 shadow-lg"
             >
               <Eye className="w-4 h-4 text-[#C5A16A]" />
-              Preview {selectedSeats.map((s) => s.id).join(', ')} in 3D
+              {t('btn_view_from_seat')}: {selectedSeats.map((s) => s.id).join(', ')}
             </button>
           )}
         </div>

@@ -115,8 +115,11 @@ html.theme-light .border-\[\#2E282F\] {
   border-color: #DDD5CA !important;
 }
 
-html.theme-light .text-\[\#F5F0EB\] {
-  color: #191619 !important;
+html.theme-light .text-\[\#F5F0EB\],
+html.theme-light .text-\[\#F5F0EB\]\/90,
+html.theme-light .text-\[\#F5F0EB\]\/85,
+html.theme-light .text-\[\#F5F0EB\]\/80 {
+  color: #1F1B20 !important;
 }
 
 html.theme-light .text-\[\#89848A\] {
@@ -136,12 +139,18 @@ html.theme-light .bg-gradient-to-r.from-\[\#3D101F\] * {
   color: #F5F0EB !important;
 }
 
+html.theme-light .ticket-logo-box {
+  background-color: #111013 !important;
+  color: #F5F0EB !important;
+}
+
 html.theme-light .bg-\[\#641E32\] .text-\[\#C5A16A\] {
   color: #E7C893 !important;
 }
 
 html.theme-light .hero-dark-zone,
 html.theme-light .hero-dark-zone h1,
+html.theme-light .hero-dark-zone h2,
 html.theme-light .hero-dark-zone p,
 html.theme-light .hero-dark-zone span,
 html.theme-light .hero-dark-zone button,
@@ -154,6 +163,32 @@ html.theme-light .hero-dark-zone .text-\[\#C5A16A\] {
 }
 
 html.theme-light .hero-dark-zone .bg-\[\#191619\]\/90,
-html.theme-light .hero-dark-zone .bg-\[\#191619\]\/80 {
+html.theme-light .hero-dark-zone .bg-\[\#191619\]\/80,
+html.theme-light .hero-dark-zone .bg-\[\#191619\] {
   background-color: rgba(25, 22, 25, 0.85) !important;
+}
+
+html.theme-light .hero-dark-zone .bg-\[\#111013\]\/85 {
+  background-color: rgba(17, 16, 19, 0.88) !important;
+}
+
+/* Keep 3D auditorium HUD & controls dark-themed even in Light Mode */
+html.theme-light .cinema-3d-dark {
+  background-color: #050407 !important;
+}
+html.theme-light .cinema-3d-dark .text-\[\#F5F0EB\] {
+  color: #F5F0EB !important;
+}
+html.theme-light .cinema-3d-dark .text-\[\#89848A\] {
+  color: #B4AFB6 !important;
+}
+html.theme-light .cinema-3d-dark .text-\[\#C5A16A\] {
+  color: #E2BE82 !important;
+}
+html.theme-light .cinema-3d-dark .bg-\[\#111013\]\/80,
+html.theme-light .cinema-3d-dark .bg-\[\#111013\]\/85 {
+  background-color: rgba(17, 16, 19, 0.88) !important;
+}
+html.theme-light .cinema-3d-dark .bg-\[\#191619\] {
+  background-color: #1D191F !important;
 }
