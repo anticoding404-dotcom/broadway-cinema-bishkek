@@ -150,16 +150,16 @@ export const BookingPage: React.FC = () => {
         <div>
           <div className="w-8 h-[2px] bg-[#C5A16A] mb-2" />
           <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#F5F0EB]">
-            {t('btn_select_seats')} & 3D Preview
+            {t('btn_select_seats')} · 3D
           </h1>
           <p className="text-sm text-[#89848A] mt-1">
-            Select seats on the 2D map or directly in the 3D auditorium, then preview your view.
+            {t('booking_subtitle')}
           </p>
         </div>
 
         <div className="inline-flex items-center gap-2 text-xs text-[#C5A16A] bg-[#191619] border border-[#2E282F] px-3.5 py-2 rounded">
           <Info className="w-4 h-4 shrink-0" />
-          <span>Demo Booking · No real payment or external seat sync</span>
+          <span>{t('demo_booking_badge')}</span>
         </div>
       </div>
 
@@ -296,7 +296,7 @@ export const BookingPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <h3 className="font-editorial text-2xl text-[#F5F0EB] flex items-center gap-2">
               <Popcorn className="w-5 h-5 text-[#C5A16A]" />
-              Add Cinema Snacks & Drinks
+              {t('snacks_title')}
             </h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -339,7 +339,7 @@ export const BookingPage: React.FC = () => {
                       onClick={() => addToFoodCart(item)}
                       className="px-3 py-1.5 rounded bg-[#191619] hover:bg-[#641E32] border border-[#2E282F] text-xs text-[#F5F0EB] transition-colors shrink-0"
                     >
-                      + Add
+                      {t('btn_add_short')}
                     </button>
                   )}
                 </div>
@@ -357,28 +357,28 @@ export const BookingPage: React.FC = () => {
 
           <div className="space-y-2 text-sm border-b border-[#2E282F] pb-4">
             <div className="flex justify-between">
-              <span className="text-[#89848A]">Movie</span>
+              <span className="text-[#89848A]">{t('lbl_movie')}</span>
               <span className="text-[#F5F0EB] font-medium">
                 {activeMovie ? getMovieTitle(activeMovie) : '-'}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#89848A]">Hall & Time</span>
+              <span className="text-[#89848A]">{t('lbl_hall_time')}</span>
               <span className="text-[#F5F0EB]">
                 {activeHall.name} · {activeSession?.date} {activeSession?.time}
               </span>
             </div>
             <div className="flex justify-between items-start">
-              <span className="text-[#89848A]">Selected Seats</span>
+              <span className="text-[#89848A]">{t('lbl_seats')}</span>
               <span className="text-[#C5A16A] font-medium text-right">
                 {selectedSeats.length > 0
                   ? selectedSeats.map((s) => `${s.row}-${s.number}`).join(', ')
-                  : 'None selected'}
+                  : '—'}
               </span>
             </div>
             {foodCart.length > 0 && (
               <div className="flex justify-between items-start">
-                <span className="text-[#89848A]">Food & Drinks</span>
+                <span className="text-[#89848A]">{t('lbl_food')}</span>
                 <span className="text-[#F5F0EB] text-right">
                   {foodTotal} {t('currency')}
                 </span>
@@ -392,7 +392,7 @@ export const BookingPage: React.FC = () => {
               required
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
-              placeholder="Your Name"
+              placeholder={t('ph_name')}
               className="bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-xs text-[#F5F0EB] focus:border-[#C5A16A] focus:outline-none"
             />
             <input
@@ -400,7 +400,7 @@ export const BookingPage: React.FC = () => {
               required
               value={guestEmail}
               onChange={(e) => setGuestEmail(e.target.value)}
-              placeholder="Email for Demo Ticket"
+              placeholder={t('ph_email')}
               className="bg-[#111013] border border-[#2E282F] rounded px-3 py-2 text-xs text-[#F5F0EB] focus:border-[#C5A16A] focus:outline-none"
             />
           </div>
@@ -423,7 +423,7 @@ export const BookingPage: React.FC = () => {
 
           <p className="text-[11px] text-[#89848A] text-center flex items-center justify-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#C5A16A]" />
-            Generates an instant demo digital ticket with QR code.
+            {t('ticket_instant_note')}
           </p>
         </form>
       </div>
