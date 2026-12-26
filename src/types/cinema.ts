@@ -20,6 +20,7 @@ export interface Movie {
   posterUrl: string;
   backdropUrl: string;
   trailerYoutubeId: string;
+  trailerMp4Url?: string;
   status: MovieStatus;
   featured?: boolean;
   popular?: boolean;

@@ -175,37 +175,50 @@ export const MovieDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Trailer Preview Card (opens modal or YouTube without blank black iframe box) */}
+      {/* Trailer Preview Card */}
           <div className="bg-[#191619] border border-[#2E282F] rounded-md overflow-hidden">
             <div className="px-4 py-3 border-b border-[#2E282F] flex items-center justify-between">
               <span className="text-xs uppercase tracking-wider text-[#C5A16A] font-medium">
                 Official Trailer
               </span>
-              <a
-                href={`https://www.youtube.com/watch?v=${movie.trailerYoutubeId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[11px] text-[#89848A] hover:text-[#C5A16A]"
-              >
-                YouTube →
-              </a>
+              {!movie.trailerMp4Url && (
+                <a
+                  href={`https://www.youtube.com/watch?v=${movie.trailerYoutubeId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-[#89848A] hover:text-[#C5A16A]"
+                >
+                  YouTube →
+                </a>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => setTrailerMovie(movie)}
-              className="relative w-full aspect-video bg-[#111013] group block overflow-hidden"
-            >
-              <img
-                src={movie.backdropUrl}
-                alt={`${getMovieTitle(movie)} trailer`}
-                className="w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
+            {movie.trailerMp4Url ? (
+              <video
+                src={movie.trailerMp4Url}
+                poster={movie.backdropUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full aspect-video bg-black object-cover"
               />
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <div className="w-14 h-14 rounded-full bg-[#641E32]/90 border border-[#C5A16A]/60 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                  <Play className="w-6 h-6 text-[#F5F0EB] fill-[#F5F0EB] ml-0.5" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setTrailerMovie(movie)}
+                className="relative w-full aspect-video bg-[#111013] group block overflow-hidden"
+              >
+                <img
+                  src={movie.backdropUrl}
+                  alt={`${getMovieTitle(movie)} trailer`}
+                  className="w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                  <div className="w-14 h-14 rounded-full bg-[#641E32]/90 border border-[#C5A16A]/60 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+                    <Play className="w-6 h-6 text-[#F5F0EB] fill-[#F5F0EB] ml-0.5" />
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            )}
           </div>
         </div>
 

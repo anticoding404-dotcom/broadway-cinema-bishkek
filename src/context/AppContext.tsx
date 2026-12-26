@@ -62,7 +62,7 @@ interface AppContextType {
   setSearchOpen: (open: boolean) => void;
 }
 
-const STORAGE_KEY = 'broadway_cinema_bishkek_demo_v1';
+const STORAGE_KEY = 'broadway_cinema_bishkek_demo_v2';
 
 const defaultUsers: UserProfile[] = [
   {
