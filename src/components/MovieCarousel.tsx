@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Movie } from '../types/cinema';
 import { MovieCard } from './MovieCard';
+import { useApp } from '../context/AppContext';
 
 interface MovieCarouselProps {
   title: string;
@@ -11,6 +12,7 @@ interface MovieCarouselProps {
 }
 
 export const MovieCarousel: React.FC<MovieCarouselProps> = ({ title, movies, viewAllLink }) => {
+  const { t } = useApp();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (dir: 'left' | 'right') => {
