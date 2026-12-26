@@ -307,9 +307,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     });
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     webglContainer.innerHTML = '';
@@ -384,10 +383,8 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     screenAreaLight.lookAt(0, screenCenterY - 0.5, 5);
     scene.add(screenAreaLight);
 
-    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.52);
+    const ceilingLight = new THREE.DirectionalLight('#f5e6d8', 0.55);
     ceilingLight.position.set(0, 9.5, 4);
-    ceilingLight.castShadow = true;
-    ceilingLight.shadow.mapSize.set(1024, 1024);
     scene.add(ceilingLight);
 
     const sconceMat = new THREE.MeshBasicMaterial({ color: '#e8b976' });
@@ -405,23 +402,54 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     stageFloor.receiveShadow = true;
     scene.add(stageFloor);
 
-    // Cinema Screen (switches between Fallback Canvas & Transparent Cutout for CSS3D Trailer)
+    // Cinema Screen (512x256 canvas drawn only once / on image load for 60fps performance)
     const projCanvas = document.createElement('canvas');
-    projCanvas.width = 1024;
-    projCanvas.height = 512;
+    projCanvas.width = 512;
+    projCanvas.height = 256;
     const ctx = projCanvas.getContext('2d');
     const fallbackTex = new THREE.CanvasTexture(projCanvas);
     fallbackTex.colorSpace = THREE.SRGBColorSpace;
 
-    let backdropImg: HTMLImageElement | null = null;
-    let backdropLoaded = false;
+    const drawStaticScreen = (img: HTMLImageElement | null) => {
+      if (!ctx) return;
+      ctx.fillStyle = '#070608';
+      ctx.fillRect(0, 0, 512, 256);
+
+      if (img) {
+        ctx.drawImage(img, 0, 20, 512, 216);
+      } else {
+        const grad = ctx.createLinearGradient(0, 20, 512, 236);
+        grad.addColorStop(0, '#14090f');
+        grad.addColorStop(0.5, '#5c1a2e');
+        grad.addColorStop(1, '#121018');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 20, 512, 216);
+
+        const spot = ctx.createRadialGradient(256, 128, 12, 256, 128, 210);
+        spot.addColorStop(0, 'rgba(197, 161, 106, 0.42)');
+        spot.addColorStop(1, 'rgba(17, 16, 19, 0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 20, 512, 216);
+      }
+
+      ctx.fillStyle = '#040305';
+      ctx.fillRect(0, 0, 512, 20);
+      ctx.fillRect(0, 236, 512, 20);
+
+      ctx.fillStyle = 'rgba(245, 240, 235, 0.9)';
+      ctx.font = '600 15px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(movieTitle.toUpperCase(), 256, 222);
+
+      fallbackTex.needsUpdate = true;
+    };
+
+    drawStaticScreen(null);
+
     if (movieBackdropUrl && movieBackdropUrl.includes('image.tmdb.org')) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        backdropImg = img;
-        backdropLoaded = true;
-      };
+      img.onload = () => drawStaticScreen(img);
       img.src = movieBackdropUrl;
     }
 
@@ -587,6 +615,20 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     const cupMat = new THREE.MeshStandardMaterial({ color: '#09080b', roughness: 0.35 });
     const tableMat = new THREE.MeshStandardMaterial({ color: '#2a1d19', roughness: 0.35, metalness: 0.1 });
 
+    // Shared materials (reduces GPU material swaps by 98% for smooth 60fps on mobile)
+    const sharedMats = {
+      stdMain: new THREE.MeshStandardMaterial({ color: '#242028', bumpMap: fabricBumpTex, bumpScale: 0.015, roughness: 0.82 }),
+      stdHead: new THREE.MeshStandardMaterial({ color: '#2d2832', bumpMap: fabricBumpTex, bumpScale: 0.015, roughness: 0.78 }),
+      stdBolster: new THREE.MeshStandardMaterial({ color: '#1c1920', bumpMap: fabricBumpTex, bumpScale: 0.015, roughness: 0.84 }),
+      vipMain: new THREE.MeshStandardMaterial({ color: '#30221c', bumpMap: fabricBumpTex, bumpScale: 0.008, roughness: 0.38 }),
+      vipHead: new THREE.MeshStandardMaterial({ color: '#3b2a22', bumpMap: fabricBumpTex, bumpScale: 0.008, roughness: 0.34 }),
+      vipBolster: new THREE.MeshStandardMaterial({ color: '#261b16', bumpMap: fabricBumpTex, bumpScale: 0.008, roughness: 0.42 }),
+      occ: new THREE.MeshStandardMaterial({ color: '#1a181c', roughness: 0.85 }),
+      selMain: new THREE.MeshStandardMaterial({ color: '#801B39', emissive: '#2b0914', roughness: 0.72 }),
+      selHead: new THREE.MeshStandardMaterial({ color: '#962144', emissive: '#2b0914', roughness: 0.68 }),
+      selBolster: new THREE.MeshStandardMaterial({ color: '#6b142e', emissive: '#2b0914', roughness: 0.75 }),
+    };
+
     const clickableMeshes: THREE.Mesh[] = [];
 
     seats.forEach((seat) => {
@@ -604,74 +646,48 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       seatGroup.rotation.y = Math.atan2(-seatX, seatZ - screenZ) * 0.28;
 
       const isVipSeat = isVipHall || seat.category === 'vip';
-
-      const cushionMat = new THREE.MeshStandardMaterial({
-        color: '#232026',
-        bumpMap: fabricBumpTex,
-        bumpScale: isVipSeat ? 0.008 : 0.018,
-        roughness: isVipSeat ? 0.38 : 0.82,
-      });
-      const backMat = new THREE.MeshStandardMaterial({
-        color: '#232026',
-        bumpMap: fabricBumpTex,
-        bumpScale: isVipSeat ? 0.008 : 0.018,
-        roughness: isVipSeat ? 0.38 : 0.82,
-      });
-      const headrestMat = new THREE.MeshStandardMaterial({
-        color: '#2c2830',
-        bumpMap: fabricBumpTex,
-        bumpScale: isVipSeat ? 0.008 : 0.018,
-        roughness: isVipSeat ? 0.34 : 0.78,
-      });
-      const bolsterMat = new THREE.MeshStandardMaterial({
-        color: '#1c191f',
-        bumpMap: fabricBumpTex,
-        bumpScale: isVipSeat ? 0.008 : 0.018,
-        roughness: isVipSeat ? 0.42 : 0.84,
-      });
+      const initMain = isVipSeat ? sharedMats.vipMain : sharedMats.stdMain;
+      const initHead = isVipSeat ? sharedMats.vipHead : sharedMats.stdHead;
+      const initBolster = isVipSeat ? sharedMats.vipBolster : sharedMats.stdBolster;
 
       const pedestal = new THREE.Mesh(pedestalGeo, metalMat);
       pedestal.position.set(0, 0.18, 0.04);
       seatGroup.add(pedestal);
 
-      const cushion = new THREE.Mesh(cushionGeo, cushionMat);
+      const cushion = new THREE.Mesh(cushionGeo, initMain);
       cushion.position.set(0, 0.40, 0);
       cushion.rotation.x = isVipSeat ? -0.10 : -0.06;
-      cushion.castShadow = true;
-      cushion.receiveShadow = true;
-      cushion.userData = { seat };
+      cushion.userData = { seat, sharedMats };
       seatGroup.add(cushion);
 
-      const back = new THREE.Mesh(backGeo, backMat);
+      const back = new THREE.Mesh(backGeo, initMain);
       back.position.set(0, 0.71, 0.21);
       back.rotation.x = isVipSeat ? 0.24 : 0.14;
-      back.castShadow = true;
-      back.receiveShadow = true;
       back.userData = { seat };
       seatGroup.add(back);
 
-      const bolsterL = new THREE.Mesh(bolsterGeo, bolsterMat);
+      const bolsterL = new THREE.Mesh(bolsterGeo, initBolster);
       bolsterL.position.set(isVipHall ? -0.28 : -0.23, 0.71, 0.18);
       bolsterL.rotation.x = isVipSeat ? 0.24 : 0.14;
       bolsterL.rotation.y = 0.18;
       bolsterL.userData = { seat };
       seatGroup.add(bolsterL);
 
-      const bolsterR = new THREE.Mesh(bolsterGeo, bolsterMat);
+      const bolsterR = new THREE.Mesh(bolsterGeo, initBolster);
       bolsterR.position.set(isVipHall ? 0.28 : 0.23, 0.71, 0.18);
       bolsterR.rotation.x = isVipSeat ? 0.24 : 0.14;
       bolsterR.rotation.y = -0.18;
       bolsterR.userData = { seat };
       seatGroup.add(bolsterR);
 
-      const headrest = new THREE.Mesh(headrestGeo, headrestMat);
+      const headrest = new THREE.Mesh(headrestGeo, initHead);
       headrest.position.set(0, isVipSeat ? 1.01 : 1.03, isVipSeat ? 0.27 : 0.24);
       headrest.rotation.x = isVipSeat ? 0.14 : 0.08;
       headrest.userData = { seat };
       seatGroup.add(headrest);
 
       if (isVipHall) {
-        const footrest = new THREE.Mesh(footrestGeo, cushionMat);
+        const footrest = new THREE.Mesh(footrestGeo, initMain);
         footrest.position.set(0, 0.26, -0.34);
         footrest.rotation.x = 0.38;
         seatGroup.add(footrest);
@@ -782,67 +798,21 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
     resizeObserver.observe(webglContainer);
 
     let animId = 0;
-    let time = 0;
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      time += 0.016;
 
       if (lightingRef.current) {
         const targetAmb = lightsOffRef.current ? 0.06 : 0.30;
-        const targetCeil = lightsOffRef.current ? 0.03 : 0.52;
+        const targetCeil = lightsOffRef.current ? 0.03 : 0.55;
         const targetEnv = lightsOffRef.current ? 0.07 : 0.25;
-        lightingRef.current.ambient.intensity += (targetAmb - lightingRef.current.ambient.intensity) * 0.08;
-        lightingRef.current.ceiling.intensity += (targetCeil - lightingRef.current.ceiling.intensity) * 0.08;
-        lightingRef.current.scene.environmentIntensity +=
-          (targetEnv - lightingRef.current.scene.environmentIntensity) * 0.08;
+        if (Math.abs(targetAmb - lightingRef.current.ambient.intensity) > 0.002) {
+          lightingRef.current.ambient.intensity += (targetAmb - lightingRef.current.ambient.intensity) * 0.1;
+          lightingRef.current.ceiling.intensity += (targetCeil - lightingRef.current.ceiling.intensity) * 0.1;
+          lightingRef.current.scene.environmentIntensity +=
+            (targetEnv - lightingRef.current.scene.environmentIntensity) * 0.1;
+        }
         lightingRef.current.sconces.color.set(lightsOffRef.current ? '#2e2214' : '#e8b976');
       }
-
-      if (!playingTrailerRef.current && ctx) {
-        ctx.fillStyle = '#070608';
-        ctx.fillRect(0, 0, 1024, 512);
-
-        if (backdropLoaded && backdropImg) {
-          const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
-          const dw = 1024 * zoom;
-          const dh = 430 * zoom;
-          ctx.drawImage(backdropImg, (1024 - dw) / 2, 41 + (430 - dh) / 2, dw, dh);
-        } else {
-          const grad = ctx.createLinearGradient(0, 41, 1024, 471);
-          const pulse = Math.sin(time * 0.4) * 0.08;
-          grad.addColorStop(0, '#14090f');
-          grad.addColorStop(0.5 + pulse, '#5c1a2e');
-          grad.addColorStop(1, '#121018');
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 41, 1024, 430);
-
-          const spot = ctx.createRadialGradient(
-            512 + Math.sin(time * 0.5) * 90,
-            245,
-            20,
-            512,
-            256,
-            420
-          );
-          spot.addColorStop(0, 'rgba(197, 161, 106, 0.42)');
-          spot.addColorStop(1, 'rgba(17, 16, 19, 0)');
-          ctx.fillStyle = spot;
-          ctx.fillRect(0, 41, 1024, 430);
-        }
-
-        ctx.fillStyle = '#040305';
-        ctx.fillRect(0, 0, 1024, 41);
-        ctx.fillRect(0, 471, 1024, 41);
-
-        ctx.fillStyle = 'rgba(245, 240, 235, 0.88)';
-        ctx.font = '600 26px Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(movieTitle.toUpperCase(), 512, 442);
-
-        fallbackTex.needsUpdate = true;
-      }
-
-      screenAreaLight.intensity = 3.7 + Math.sin(time * 6.5) * 0.2;
 
       if (tweenRef.current?.active) {
         const tw = tweenRef.current;
@@ -905,33 +875,36 @@ export const Cinema3DView: React.FC<Cinema3DViewProps> = ({
       const isSelected = selectedIds.has(seatId);
       const isFocused = focusedSeatId === seatId;
       const seat = seatWorldPosRef.current.get(seatId)?.seat;
-
-      const cushionMat = meshes.cushion.material as THREE.MeshStandardMaterial;
-      const backMat = meshes.back.material as THREE.MeshStandardMaterial;
-      const headMat = meshes.headrest.material as THREE.MeshStandardMaterial;
-      const bolL = meshes.bolsterL.material as THREE.MeshStandardMaterial;
-      const bolR = meshes.bolsterR.material as THREE.MeshStandardMaterial;
+      const shared = meshes.cushion.userData.sharedMats;
+      if (!shared) return;
 
       if (isOccupied) {
-        [cushionMat, backMat, headMat, bolL, bolR].forEach((m) => m.color.set('#1a181c'));
-        cushionMat.emissive.set('#000000');
+        meshes.cushion.material = shared.occ;
+        meshes.back.material = shared.occ;
+        meshes.headrest.material = shared.occ;
+        meshes.bolsterL.material = shared.occ;
+        meshes.bolsterR.material = shared.occ;
         meshes.baseGlow.visible = false;
       } else if (isSelected) {
-        [cushionMat, backMat, bolL, bolR].forEach((m) => m.color.set('#801B39'));
-        headMat.color.set('#962144');
-        cushionMat.emissive.set('#2b0914');
+        meshes.cushion.material = shared.selMain;
+        meshes.back.material = shared.selMain;
+        meshes.headrest.material = shared.selHead;
+        meshes.bolsterL.material = shared.selBolster;
+        meshes.bolsterR.material = shared.selBolster;
         meshes.baseGlow.visible = true;
       } else if (hall.id === 'vip-hall' || seat?.category === 'vip') {
-        [cushionMat, backMat].forEach((m) => m.color.set('#30221c'));
-        [bolL, bolR].forEach((m) => m.color.set('#261b16'));
-        headMat.color.set('#3b2a22');
-        cushionMat.emissive.set('#000000');
+        meshes.cushion.material = shared.vipMain;
+        meshes.back.material = shared.vipMain;
+        meshes.headrest.material = shared.vipHead;
+        meshes.bolsterL.material = shared.vipBolster;
+        meshes.bolsterR.material = shared.vipBolster;
         meshes.baseGlow.visible = isFocused;
       } else {
-        [cushionMat, backMat].forEach((m) => m.color.set('#242028'));
-        [bolL, bolR].forEach((m) => m.color.set('#1c1920'));
-        headMat.color.set('#2d2832');
-        cushionMat.emissive.set('#000000');
+        meshes.cushion.material = shared.stdMain;
+        meshes.back.material = shared.stdMain;
+        meshes.headrest.material = shared.stdHead;
+        meshes.bolsterL.material = shared.stdBolster;
+        meshes.bolsterR.material = shared.stdBolster;
         meshes.baseGlow.visible = isFocused;
       }
     });

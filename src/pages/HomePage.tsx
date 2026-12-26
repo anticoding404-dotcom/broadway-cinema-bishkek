@@ -138,7 +138,7 @@ export const HomePage: React.FC = () => {
               key={heroMovie.id}
               src={heroMovie.backdropUrl}
               alt={getMovieTitle(heroMovie)}
-              className="absolute inset-0 w-full h-full object-cover object-center animate-ken-burns"
+              className="absolute inset-0 w-full h-full object-cover object-center"
             />
           )}
 
